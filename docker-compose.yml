@@ -1,0 +1,53 @@
+# Local stack: PostgreSQL, API and web on http://localhost:3000
+#   docker compose up --build
+#   docker compose run --rm seed      # load the demo data (100 users)
+name: zeitwerk-local
+
+x-api-env: &api-env
+  # superuser only creates the database; the app uses the plain role "zeitwerk"
+  DATABASE_URL: postgres://zeitwerk:zeitwerk@db:5432/zeitwerk?sslmode=disable
+  JWT_SECRET: local-development-secret-at-least-32-bytes
+  APP_ENV: development
+  PUBLIC_URL: http://localhost:3000
+  DEMO_MODE: "true"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: ./api, target: prod }
+    environment: *api-env
+    depends_on: { db: { condition: service_healthy } }
+    ports: ["8080:8080"]
+
+  seed:
+    build: { context: ./api, target: prod }
+    entrypoint: ["/app/seed"]
+    environment: *api-env
+    depends_on: { api: { condition: service_healthy } }
+    profiles: [tools]
+
+  web:
+    build: { context: ./web, target: prod }
+    depends_on: [api]
+
+  proxy:
+    image: caddy:2-alpine
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    volumes: ["./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro"]
+    ports: ["3000:3000"]
+    depends_on: [api, web]
+
+volumes:
+  db: {}

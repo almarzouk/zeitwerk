@@ -1,0 +1,25 @@
+# Copy to /opt/infra/caddy/sites/zeitwerk.caddy and set the hostname.
+# One origin: /api goes straight to the Go API, everything else to Next.js.
+zeitwerk.82-29-179-157.sslip.io {
+	import security_headers
+	# Terminals may store the location when the company enables it.
+	header Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
+	request_body {
+		max_size 2MB
+	}
+	# Live presence uses Server-Sent Events: no compression, no buffering.
+	@stream path /api/v1/team/live/stream
+	handle @stream {
+		reverse_proxy zeitwerk-api:8080 {
+			flush_interval -1
+		}
+	}
+	handle /api/* {
+		encode zstd gzip
+		reverse_proxy zeitwerk-api:8080
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy zeitwerk-web:3000
+	}
+}

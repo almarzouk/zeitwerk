@@ -1,0 +1,18 @@
+{
+	auto_https off
+}
+
+:3000 {
+	@stream path /api/v1/team/live/stream
+	handle @stream {
+		reverse_proxy api:8080 {
+			flush_interval -1
+		}
+	}
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}
