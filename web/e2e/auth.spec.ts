@@ -14,7 +14,7 @@ test.describe("Anmeldung", () => {
     await page.getByLabel("E-Mail-Adresse").fill("markus.peters@sonnenkorn.example");
     await page.getByLabel("Passwort").fill("falsch-falsch");
     await page.getByRole("button", { name: "Anmelden", exact: true }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Passwort ist falsch" })).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
 
