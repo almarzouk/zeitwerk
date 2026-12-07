@@ -1,0 +1,69 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: internal/db/migrations
+    queries: internal/db/queries
+    gen:
+      go:
+        package: store
+        out: internal/store
+        sql_package: pgx/v5
+        emit_json_tags: true
+        json_tags_case_style: camel
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: NullUUID
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: timestamptz
+            nullable: true
+            go_type:
+              import: time
+              type: Time
+              pointer: true
+          - db_type: date
+            go_type: github.com/almarzouk/zeitwerk/api/internal/types.Date
+          - db_type: date
+            nullable: true
+            go_type:
+              import: github.com/almarzouk/zeitwerk/api/internal/types
+              type: Date
+              pointer: true
+          - db_type: pg_catalog.time
+            go_type: github.com/almarzouk/zeitwerk/api/internal/types.Clock
+          - db_type: pg_catalog.time
+            nullable: true
+            go_type:
+              import: github.com/almarzouk/zeitwerk/api/internal/types
+              type: Clock
+              pointer: true
+          - db_type: pg_catalog.numeric
+            go_type: float64
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type:
+              type: float64
+              pointer: true
+          - db_type: jsonb
+            go_type: encoding/json.RawMessage
+          - db_type: text
+            nullable: true
+            go_type:
+              type: string
+              pointer: true
+          - column: users.password_hash
+            go_struct_tag: json:"-"
+          - column: refresh_tokens.token_hash
+            go_struct_tag: json:"-"
+          - column: employees.terminal_pin_hash
+            go_struct_tag: json:"-"
+          - column: employees.terminal_badge
+            go_struct_tag: json:"-"
+          - column: terminals.key_hash
+            go_struct_tag: json:"-"
