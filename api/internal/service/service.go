@@ -26,6 +26,8 @@ const (
 	RoleHR       = "hr"
 	RoleAdmin    = "admin"
 	RolePayroll  = "payroll"
+	// RolePlatform operates the service across companies; it has no company.
+	RolePlatform = "platform"
 )
 
 // Service bundles dependencies.

@@ -18,7 +18,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Avatar } from "@/components/app/page";
 import { api } from "@/lib/api/client";
 import { useI18n, type Key } from "@/lib/i18n";
-import { bottomBar, navFor, routeAllowed, type NavGroup } from "@/lib/nav";
+import { bottomBar, isActive, navFor, routeAllowed, type NavGroup } from "@/lib/nav";
 import { ForbiddenState } from "@/components/app/states";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -55,7 +55,7 @@ function NavList({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
           <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{t(g.label)}</p>
           <ul className="space-y-0.5">
             {g.items.map((i) => {
-              const active = path === i.href || path.startsWith(i.href + "/");
+              const active = isActive(path, i.href);
               return (
                 <li key={i.href}>
                   <Link
@@ -194,6 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="truncate text-sm text-muted-foreground">{me.tenant.name}</p>
           </div>
           <div className="ml-auto flex items-center gap-1">
+            {role !== "platform" && (
             <Button variant="ghost" size="icon" asChild className="relative">
               <Link href="/benachrichtigungen">
                 <Bell className="size-5" aria-hidden />
@@ -205,6 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </Link>
             </Button>
+            )}
             <UserMenu />
           </div>
         </header>
@@ -229,7 +231,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}
       >
         {bar.map((b) => {
-          const active = path === b.href || path.startsWith(b.href + "/");
+          const active = isActive(path, b.href);
           return (
             <Link
               key={b.href}

@@ -337,7 +337,7 @@ func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (Team, e
 
 const createTenant = `-- name: CreateTenant :one
 INSERT INTO tenants (name, slug, industry, street, zip, city, state_code)
-VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at, plan, suspended_at, suspended_reason
 `
 
 type CreateTenantParams struct {
@@ -379,6 +379,9 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.AutoCloseAfterHours,
 		&i.RetentionMonths,
 		&i.CreatedAt,
+		&i.Plan,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }
@@ -744,7 +747,7 @@ func (q *Queries) GetTeam(ctx context.Context, id uuid.UUID) (Team, error) {
 }
 
 const getTenant = `-- name: GetTenant :one
-SELECT id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at FROM tenants WHERE id = $1
+SELECT id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at, plan, suspended_at, suspended_reason FROM tenants WHERE id = $1
 `
 
 func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
@@ -768,6 +771,9 @@ func (q *Queries) GetTenant(ctx context.Context, id uuid.UUID) (Tenant, error) {
 		&i.AutoCloseAfterHours,
 		&i.RetentionMonths,
 		&i.CreatedAt,
+		&i.Plan,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }
@@ -1704,7 +1710,7 @@ func (q *Queries) ListTeams(ctx context.Context) ([]ListTeamsRow, error) {
 }
 
 const listTenants = `-- name: ListTenants :many
-SELECT id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at FROM tenants ORDER BY name
+SELECT id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at, plan, suspended_at, suspended_reason FROM tenants ORDER BY name
 `
 
 func (q *Queries) ListTenants(ctx context.Context) ([]Tenant, error) {
@@ -1734,6 +1740,9 @@ func (q *Queries) ListTenants(ctx context.Context) ([]Tenant, error) {
 			&i.AutoCloseAfterHours,
 			&i.RetentionMonths,
 			&i.CreatedAt,
+			&i.Plan,
+			&i.SuspendedAt,
+			&i.SuspendedReason,
 		); err != nil {
 			return nil, err
 		}
@@ -2110,7 +2119,7 @@ UPDATE tenants SET
   max_daily_minutes = $8, regular_daily_minutes = $9, min_rest_minutes = $10,
   break_after_6h_minutes = $11, break_after_9h_minutes = $12, geo_capture_enabled = $13,
   auto_close_after_hours = $14, retention_months = $15
-WHERE id = $1 RETURNING id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at
+WHERE id = $1 RETURNING id, name, slug, industry, street, zip, city, state_code, max_daily_minutes, regular_daily_minutes, min_rest_minutes, break_after_6h_minutes, break_after_9h_minutes, geo_capture_enabled, auto_close_after_hours, retention_months, created_at, plan, suspended_at, suspended_reason
 `
 
 type UpdateTenantParams struct {
@@ -2168,6 +2177,9 @@ func (q *Queries) UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Ten
 		&i.AutoCloseAfterHours,
 		&i.RetentionMonths,
 		&i.CreatedAt,
+		&i.Plan,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }

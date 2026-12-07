@@ -5,6 +5,7 @@ const pages: [string, number, string[]][] = [
   ["Mitarbeiter", ROLE.employee, ["/heute", "/zeiten", "/monat", "/abwesenheiten", "/urlaub", "/dienstplan", "/zeitkonto", "/profil", "/benachrichtigungen"]],
   ["Teamleitung", ROLE.lead, ["/uebersicht", "/genehmigungen", "/anwesenheit", "/kalender", "/schichtplanung"]],
   ["Personal", ROLE.hr, ["/mitarbeiter", "/zeitkonten", "/abschluesse", "/arbeitszeitgesetz", "/berichte", "/lohnexport"]],
+  ["Plattform", ROLE.platform, ["/plattform", "/plattform/betriebe", "/profil"]],
   ["Administration", ROLE.admin, ["/firma", "/standorte", "/teams", "/terminals", "/benutzer", "/protokoll", "/feiertage"]],
 ];
 

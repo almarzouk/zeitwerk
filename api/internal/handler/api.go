@@ -43,6 +43,9 @@ type Route struct {
 	Auth    Auth
 	Roles   []string // documentation only; services enforce access
 	DemoOK  bool     // allowed for read-only demo sessions despite being a write
+	// Scope says who may call the route: company users (default), platform
+	// admins only, or both (own profile and session).
+	Scope   Scope
 	Status  int
 	In      reflect.Type
 	Out     reflect.Type
@@ -50,6 +53,16 @@ type Route struct {
 	Raw     string // content type of a non-JSON response
 	handler http.HandlerFunc
 }
+
+// Scope separates company routes from platform routes.
+type Scope int
+
+// Route scopes.
+const (
+	ScopeCompany Scope = iota
+	ScopePlatform
+	ScopeAny
+)
 
 type ctxKey int
 
@@ -169,6 +182,8 @@ func (t *table) add(method, path, tag, summary string, e endpoint, opts ...func(
 func public(r *Route)       { r.Auth = AuthPublic }
 func terminalAuth(r *Route) { r.Auth = AuthTerminal }
 func demoOK(r *Route)       { r.DemoOK = true }
+func platformOnly(r *Route) { r.Scope = ScopePlatform; r.Roles = []string{service.RolePlatform} }
+func anyScope(r *Route)     { r.Scope = ScopeAny }
 
 func roles(rs ...string) func(*Route) { return func(r *Route) { r.Roles = rs } }
 
@@ -199,7 +214,7 @@ func (h *Handler) mount(r chi.Router, routes []Route) {
 			if isWrite(rt.Method) {
 				hf = h.idempotent(hf)
 			}
-			hf = h.userMW(rt.DemoOK)(hf)
+			hf = h.userMW(rt.DemoOK, rt.Scope)(hf)
 		case AuthTerminal:
 			hf = h.requireTerminal(hf)
 		}

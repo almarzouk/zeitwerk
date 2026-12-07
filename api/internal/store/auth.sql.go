@@ -15,7 +15,7 @@ import (
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, display_name, locale, is_demo, demo_featured)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at
+VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at, is_platform_admin
 `
 
 type CreateUserParams struct {
@@ -48,6 +48,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Disabled,
 		&i.LastLoginAt,
 		&i.CreatedAt,
+		&i.IsPlatformAdmin,
 	)
 	return i, err
 }
@@ -62,7 +63,7 @@ func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context) error {
 }
 
 const getMembership = `-- name: GetMembership :one
-SELECT m.id, m.tenant_id, m.user_id, m.role, m.employee_id, m.created_at, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT m.id, m.tenant_id, m.user_id, m.role, m.employee_id, m.created_at, t.name AS tenant_name, t.slug AS tenant_slug, t.suspended_at AS tenant_suspended_at
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.user_id = $1 AND m.tenant_id = $2
 `
@@ -73,14 +74,15 @@ type GetMembershipParams struct {
 }
 
 type GetMembershipRow struct {
-	ID         uuid.UUID     `json:"id"`
-	TenantID   uuid.UUID     `json:"tenantId"`
-	UserID     uuid.UUID     `json:"userId"`
-	Role       string        `json:"role"`
-	EmployeeID uuid.NullUUID `json:"employeeId"`
-	CreatedAt  time.Time     `json:"createdAt"`
-	TenantName string        `json:"tenantName"`
-	TenantSlug string        `json:"tenantSlug"`
+	ID                uuid.UUID     `json:"id"`
+	TenantID          uuid.UUID     `json:"tenantId"`
+	UserID            uuid.UUID     `json:"userId"`
+	Role              string        `json:"role"`
+	EmployeeID        uuid.NullUUID `json:"employeeId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	TenantName        string        `json:"tenantName"`
+	TenantSlug        string        `json:"tenantSlug"`
+	TenantSuspendedAt *time.Time    `json:"tenantSuspendedAt"`
 }
 
 func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (GetMembershipRow, error) {
@@ -95,6 +97,7 @@ func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (G
 		&i.CreatedAt,
 		&i.TenantName,
 		&i.TenantSlug,
+		&i.TenantSuspendedAt,
 	)
 	return i, err
 }
@@ -142,7 +145,7 @@ func (q *Queries) GetRefreshTokenByHash(ctx context.Context, tokenHash []byte) (
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at FROM users WHERE id = $1
+SELECT id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at, is_platform_admin FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -159,12 +162,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.Disabled,
 		&i.LastLoginAt,
 		&i.CreatedAt,
+		&i.IsPlatformAdmin,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at FROM users WHERE lower(email) = lower($1)
+SELECT id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at, is_platform_admin FROM users WHERE lower(email) = lower($1)
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -181,6 +185,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Disabled,
 		&i.LastLoginAt,
 		&i.CreatedAt,
+		&i.IsPlatformAdmin,
 	)
 	return i, err
 }
@@ -191,12 +196,12 @@ VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, user_id, tenant_id, token_hash, fa
 `
 
 type InsertRefreshTokenParams struct {
-	UserID    uuid.UUID `json:"userId"`
-	TenantID  uuid.UUID `json:"tenantId"`
-	TokenHash []byte    `json:"-"`
-	FamilyID  uuid.UUID `json:"familyId"`
-	ExpiresAt time.Time `json:"expiresAt"`
-	UserAgent string    `json:"userAgent"`
+	UserID    uuid.UUID     `json:"userId"`
+	TenantID  uuid.NullUUID `json:"tenantId"`
+	TokenHash []byte        `json:"-"`
+	FamilyID  uuid.UUID     `json:"familyId"`
+	ExpiresAt time.Time     `json:"expiresAt"`
+	UserAgent string        `json:"userAgent"`
 }
 
 func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (RefreshToken, error) {
@@ -289,8 +294,9 @@ func (q *Queries) ListActiveSessions(ctx context.Context, userID uuid.UUID) ([]L
 }
 
 const listDemoAccounts = `-- name: ListDemoAccounts :many
-SELECT DISTINCT ON (u.demo_featured) u.email, u.display_name, m.role, t.name AS tenant_name, u.demo_featured
-FROM users u JOIN memberships m ON m.user_id = u.id JOIN tenants t ON t.id = m.tenant_id
+SELECT DISTINCT ON (u.demo_featured) u.email, u.display_name,
+  coalesce(m.role, 'platform')::text AS role, coalesce(t.name, 'ZeitWerk Plattform')::text AS tenant_name, u.demo_featured
+FROM users u LEFT JOIN memberships m ON m.user_id = u.id LEFT JOIN tenants t ON t.id = m.tenant_id
 WHERE u.is_demo AND u.demo_featured IS NOT NULL AND NOT u.disabled
 ORDER BY u.demo_featured, t.name
 `
@@ -330,20 +336,21 @@ func (q *Queries) ListDemoAccounts(ctx context.Context) ([]ListDemoAccountsRow, 
 }
 
 const listMembershipsForUser = `-- name: ListMembershipsForUser :many
-SELECT m.id, m.tenant_id, m.user_id, m.role, m.employee_id, m.created_at, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT m.id, m.tenant_id, m.user_id, m.role, m.employee_id, m.created_at, t.name AS tenant_name, t.slug AS tenant_slug, t.suspended_at AS tenant_suspended_at
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.user_id = $1 ORDER BY t.name
 `
 
 type ListMembershipsForUserRow struct {
-	ID         uuid.UUID     `json:"id"`
-	TenantID   uuid.UUID     `json:"tenantId"`
-	UserID     uuid.UUID     `json:"userId"`
-	Role       string        `json:"role"`
-	EmployeeID uuid.NullUUID `json:"employeeId"`
-	CreatedAt  time.Time     `json:"createdAt"`
-	TenantName string        `json:"tenantName"`
-	TenantSlug string        `json:"tenantSlug"`
+	ID                uuid.UUID     `json:"id"`
+	TenantID          uuid.UUID     `json:"tenantId"`
+	UserID            uuid.UUID     `json:"userId"`
+	Role              string        `json:"role"`
+	EmployeeID        uuid.NullUUID `json:"employeeId"`
+	CreatedAt         time.Time     `json:"createdAt"`
+	TenantName        string        `json:"tenantName"`
+	TenantSlug        string        `json:"tenantSlug"`
+	TenantSuspendedAt *time.Time    `json:"tenantSuspendedAt"`
 }
 
 func (q *Queries) ListMembershipsForUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsForUserRow, error) {
@@ -364,6 +371,7 @@ func (q *Queries) ListMembershipsForUser(ctx context.Context, userID uuid.UUID) 
 			&i.CreatedAt,
 			&i.TenantName,
 			&i.TenantSlug,
+			&i.TenantSuspendedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -440,7 +448,7 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 }
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
-UPDATE users SET display_name = $2, locale = $3 WHERE id = $1 RETURNING id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at
+UPDATE users SET display_name = $2, locale = $3 WHERE id = $1 RETURNING id, email, password_hash, display_name, locale, is_demo, demo_featured, disabled, last_login_at, created_at, is_platform_admin
 `
 
 type UpdateUserProfileParams struct {
@@ -463,6 +471,7 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.Disabled,
 		&i.LastLoginAt,
 		&i.CreatedAt,
+		&i.IsPlatformAdmin,
 	)
 	return i, err
 }

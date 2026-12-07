@@ -1526,6 +1526,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kennzahlen über alle Betriebe
+         * @description Rollen: platform
+         */
+        get: operations["getPlatformStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alle Betriebe mit Tarif und Nutzung
+         * @description Rollen: platform
+         */
+        get: operations["getPlatformTenants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tarif ändern, Betrieb sperren oder entsperren
+         * @description Rollen: platform
+         */
+        put: operations["putPlatformTenantsById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/project-bookings": {
         parameters: {
             query?: never;
@@ -3535,6 +3595,8 @@ export interface components {
             tenantId: string;
             tenantName: string;
             tenantSlug: string;
+            /** Format: date-time */
+            tenantSuspendedAt: string | null;
             /** Format: uuid */
             userId: string;
         };
@@ -4080,6 +4142,53 @@ export interface components {
             /** Format: uuid */
             shiftId: string;
         };
+        PlatformDay: {
+            day: string;
+            entries: number;
+        };
+        PlatformStats: {
+            absences30d: number;
+            activeEmployees: number;
+            activeUsers7d: number;
+            database: string;
+            entries30d: number;
+            exports30d: number;
+            perDay: components["schemas"]["PlatformDay"][];
+            plans: {
+                [key: string]: number;
+            };
+            suspended: number;
+            tenants: number;
+            users: number;
+            version: string;
+        };
+        PlatformTenant: {
+            activeEmployees: number;
+            city: string;
+            /** Format: date-time */
+            createdAt: string;
+            entries30d: number;
+            /** Format: uuid */
+            id: string;
+            industry: string;
+            /** Format: date-time */
+            lastActivityAt: string;
+            name: string;
+            overLimit: boolean;
+            plan: string;
+            seatLimit: number;
+            slug: string;
+            stateCode: string;
+            /** Format: date-time */
+            suspendedAt: string | null;
+            suspendedReason: string;
+            users: number;
+        };
+        PlatformTenantInput: {
+            plan: string;
+            reason: string;
+            suspended: boolean;
+        };
         Problem: {
             code: string;
             detail?: string;
@@ -4492,11 +4601,15 @@ export interface components {
             maxDailyMinutes: number;
             minRestMinutes: number;
             name: string;
+            plan: string;
             regularDailyMinutes: number;
             retentionMonths: number;
             slug: string;
             stateCode: string;
             street: string;
+            /** Format: date-time */
+            suspendedAt: string | null;
+            suspendedReason: string;
             zip: string;
         };
         TenantInput: {
@@ -4679,6 +4792,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             isDemo: boolean;
+            isPlatformAdmin: boolean;
             /** Format: date-time */
             lastLoginAt: string | null;
             locale: string;
@@ -10008,6 +10122,167 @@ export interface operations {
             };
             /** @description Keine Berechtigung oder Demo schreibgeschützt */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fehler (RFC 9457) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPlatformStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformStats"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Keine Berechtigung oder Demo schreibgeschützt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fehler (RFC 9457) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPlatformTenants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformTenant"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Keine Berechtigung oder Demo schreibgeschützt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fehler (RFC 9457) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    putPlatformTenantsById: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-Kennung (web, mobile, terminal); Schutz gegen CSRF. */
+                "X-ZeitWerk-Client": string;
+                /** @description Wiederholte Anfragen mit gleichem Schlüssel liefern 24 h lang die erste Antwort. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlatformTenantInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tenant"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Keine Berechtigung oder Demo schreibgeschützt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validierungsfehler */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

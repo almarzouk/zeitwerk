@@ -29,6 +29,8 @@ const (
 	DemoPin      = "2468"
 	DemoEmail    = "demo@zeitwerk.example"
 	PayrollEmail = "lohnbuero@kanzlei-hartwig.example"
+	// PlatformEmail is the read-only demo of the platform administration.
+	PlatformEmail = "plattform@zeitwerk.example"
 )
 
 // TerminalKey is the public demo key of a location's terminal.
@@ -41,11 +43,23 @@ type Summary struct {
 	Tenants, Users, Employees, Entries, Absences, Shifts, Corrections, Closings, Exports, Bookings int
 }
 
-// Reset removes all data except the role catalogue and the schema history.
+// Reset removes all data except the role catalogue, the schema history and
+// the operators' own (non-demo) platform admin accounts.
 func Reset(ctx context.Context, d *db.DB) error {
-	return d.Tx(ctx, db.Scope{Bypass: true}, func(_ *store.Queries, tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `TRUNCATE tenants, users, jobs, audit_events RESTART IDENTITY CASCADE`)
-		return err
+	return d.Tx(ctx, db.Scope{Bypass: true}, func(q *store.Queries, tx pgx.Tx) error {
+		keep, err := q.ListPrivatePlatformAdmins(ctx)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `TRUNCATE tenants, users, jobs, audit_events RESTART IDENTITY CASCADE`); err != nil {
+			return err
+		}
+		for _, u := range keep {
+			if _, err := q.CreatePlatformAdmin(ctx, store.CreatePlatformAdminParams{Email: u.Email, PasswordHash: u.PasswordHash, DisplayName: u.DisplayName, Locale: u.Locale}); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
@@ -122,7 +136,11 @@ func (sd *seeder) globalUsers() error {
 			return err
 		}
 		sd.payUID = p.ID
-		sd.sum.Users += 2
+		if _, err := q.CreatePlatformAdmin(sd.ctx, store.CreatePlatformAdminParams{Email: PlatformEmail, PasswordHash: sd.pwHash,
+			DisplayName: "Plattform Demo", Locale: "de", IsDemo: true, DemoFeatured: featuredNo(8)}); err != nil {
+			return err
+		}
+		sd.sum.Users += 3
 		return nil
 	})
 }
@@ -194,6 +212,9 @@ func (sd *seeder) organisation(tc *tenantCtx) error {
 			return err
 		}
 		tc.id = t.ID
+		if _, err := q.UpdateTenantPlatform(ctx, store.UpdateTenantPlatformParams{ID: t.ID, Plan: spec.Plan}); err != nil {
+			return err
+		}
 		email := emailFor(spec.Admin.First, spec.Admin.Last, spec.Domain)
 		adminUser, err = q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: sd.pwHash, DisplayName: spec.Admin.First + " " + spec.Admin.Last, Locale: "de", IsDemo: true})
 		if err != nil {

@@ -62,6 +62,7 @@ type teamSpec struct {
 // tenantSpec describes a demo company.
 type tenantSpec struct {
 	Name, Slug, Industry, Street, Zip, City, State string
+	Plan                                           string
 	Domain                                         string
 	PersonnelPrefix                                string
 	Locations                                      []locationSpec
@@ -99,7 +100,7 @@ type templateSpec struct {
 
 var tenants = []tenantSpec{
 	{
-		Name: "Bäckerei Sonnenkorn GmbH", Slug: "sonnenkorn", Industry: "Handwerk / Bäckerei",
+		Name: "Bäckerei Sonnenkorn GmbH", Slug: "sonnenkorn", Plan: "business", Industry: "Handwerk / Bäckerei",
 		Street: "Nordstraße 12", Zip: "48149", City: "Münster", State: "NW", Domain: "sonnenkorn.example", PersonnelPrefix: "B",
 		Locations: []locationSpec{
 			{"Backstube & Filiale Kreuzviertel", "Nordstraße 12", "48149", "Münster", "NW"},
@@ -135,7 +136,7 @@ var tenants = []tenantSpec{
 		BaseWageCents:  1450,
 	},
 	{
-		Name: "Ingenieurbüro Albrecht GmbH", Slug: "albrecht", Industry: "Ingenieurdienstleistungen",
+		Name: "Ingenieurbüro Albrecht GmbH", Slug: "albrecht", Plan: "starter", Industry: "Ingenieurdienstleistungen",
 		Street: "Landsberger Straße 110", Zip: "80339", City: "München", State: "BY", Domain: "ib-albrecht.example", PersonnelPrefix: "A",
 		Locations: []locationSpec{
 			{"Büro München", "Landsberger Straße 110", "80339", "München", "BY"},
@@ -161,7 +162,7 @@ var tenants = []tenantSpec{
 		BaseWageCents:  2850,
 	},
 	{
-		Name: "Hotel Alte Post Lüneburg", Slug: "altepost", Industry: "Hotellerie & Gastronomie",
+		Name: "Hotel Alte Post Lüneburg", Slug: "altepost", Plan: "enterprise", Industry: "Hotellerie & Gastronomie",
 		Street: "Am Sande 8", Zip: "21335", City: "Lüneburg", State: "NI", Domain: "altepost-lueneburg.example", PersonnelPrefix: "H",
 		Locations:   []locationSpec{{"Hotel Alte Post", "Am Sande 8", "21335", "Lüneburg", "NI"}},
 		Departments: []deptSpec{{"Empfang", "410"}, {"Housekeeping", "420"}, {"Küche", "430"}, {"Service", "440"}, {"Verwaltung", "900"}},

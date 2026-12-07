@@ -101,19 +101,19 @@ func (h *Handler) Routes() []Route {
 	t.add("POST", "/auth/logout", "Auth", "Abmelden", endpoint{status: 204, fn: h.logout}, public)
 	t.add("POST", "/auth/switch", "Auth", "Mandant wechseln", endpoint{in: typeOf[SwitchInput](), out: typeOf[SessionInfoOut](), status: 200, fn: h.switchTenant}, demoOK)
 	t.add("GET", "/auth/demo-accounts", "Auth", "Demo-Zugänge für die Anmeldeseite", plainList(s.DemoAccounts), public)
-	t.add("GET", "/me", "Profil", "Eigenes Profil, Rolle und Mandanten", get(func(r *http.Request, a service.Actor) (service.Me, error) { return s.GetMe(r.Context(), a) }))
+	t.add("GET", "/me", "Profil", "Eigenes Profil, Rolle und Mandanten", get(func(r *http.Request, a service.Actor) (service.Me, error) { return s.GetMe(r.Context(), a) }), anyScope)
 	t.add("PATCH", "/me", "Profil", "Profil ändern", body(200, func(r *http.Request, a service.Actor, in service.ProfileInput) (store.User, error) {
 		return s.UpdateProfile(r.Context(), a, in)
-	}))
+	}), anyScope)
 	t.add("POST", "/me/password", "Profil", "Passwort ändern", bodyNoContent(func(r *http.Request, a service.Actor, in service.PasswordInput) error {
 		return s.ChangePassword(r.Context(), a, in)
-	}))
+	}), anyScope)
 	t.add("GET", "/me/sessions", "Profil", "Aktive Sitzungen", get(func(r *http.Request, a service.Actor) ([]service.SessionInfo, error) {
 		return s.ListSessions(r.Context(), a)
-	}))
+	}), anyScope)
 	t.add("DELETE", "/me/sessions/{id}", "Profil", "Sitzung beenden", noContent(withIDNoContent(func(r *http.Request, a service.Actor, id uuid.UUID) error {
 		return s.RevokeSession(r.Context(), a, id)
-	})))
+	})), anyScope)
 	t.add("GET", "/me/badge", "Profil", "Eigener Terminal-Ausweis (QR-Code-Inhalt)", get(func(r *http.Request, a service.Actor) (Token, error) {
 		b, err := s.MyBadge(r.Context(), a)
 		return Token{b}, err
@@ -712,6 +712,17 @@ func (h *Handler) Routes() []Route {
 	t.add("POST", "/data-requests/{id}/decide", "Datenschutz", "Anfrage abschließen", body(200, withIDBody(func(r *http.Request, a service.Actor, id uuid.UUID, in service.DecideDataRequestInput) (store.DataRequest, error) {
 		return s.DecideDataRequest(r.Context(), a, id, in)
 	})), roles(hr))
+
+	// ------------------------------------------------------------ platform administration
+	t.add("GET", "/platform/stats", "Plattform", "Kennzahlen über alle Betriebe", get(func(r *http.Request, a service.Actor) (service.PlatformStats, error) {
+		return s.PlatformStats(r.Context(), a, Version)
+	}), platformOnly)
+	t.add("GET", "/platform/tenants", "Plattform", "Alle Betriebe mit Tarif und Nutzung", get(func(r *http.Request, a service.Actor) ([]service.PlatformTenant, error) {
+		return s.PlatformTenants(r.Context(), a)
+	}), platformOnly)
+	t.add("PUT", "/platform/tenants/{id}", "Plattform", "Tarif ändern, Betrieb sperren oder entsperren", body(200, withIDBody(func(r *http.Request, a service.Actor, id uuid.UUID, in service.PlatformTenantInput) (store.Tenant, error) {
+		return s.UpdatePlatformTenant(r.Context(), a, id, in)
+	})), platformOnly)
 
 	// ------------------------------------------------------------ terminal device
 	t.add("GET", "/terminal/session", "Terminal", "Gerät prüfen", plain(func(w http.ResponseWriter, r *http.Request) {

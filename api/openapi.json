@@ -3120,6 +3120,13 @@
           "tenantSlug": {
             "type": "string"
           },
+          "tenantSuspendedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "userId": {
             "format": "uuid",
             "type": "string"
@@ -3133,6 +3140,7 @@
           "tenantId",
           "tenantName",
           "tenantSlug",
+          "tenantSuspendedAt",
           "userId"
         ],
         "type": "object"
@@ -5070,6 +5078,179 @@
         ],
         "type": "object"
       },
+      "PlatformDay": {
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "entries"
+        ],
+        "type": "object"
+      },
+      "PlatformStats": {
+        "properties": {
+          "absences30d": {
+            "type": "integer"
+          },
+          "activeEmployees": {
+            "type": "integer"
+          },
+          "activeUsers7d": {
+            "type": "integer"
+          },
+          "database": {
+            "type": "string"
+          },
+          "entries30d": {
+            "type": "integer"
+          },
+          "exports30d": {
+            "type": "integer"
+          },
+          "perDay": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformDay"
+            },
+            "type": "array"
+          },
+          "plans": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "suspended": {
+            "type": "integer"
+          },
+          "tenants": {
+            "type": "integer"
+          },
+          "users": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "absences30d",
+          "activeEmployees",
+          "activeUsers7d",
+          "database",
+          "entries30d",
+          "exports30d",
+          "perDay",
+          "plans",
+          "suspended",
+          "tenants",
+          "users",
+          "version"
+        ],
+        "type": "object"
+      },
+      "PlatformTenant": {
+        "properties": {
+          "activeEmployees": {
+            "type": "integer"
+          },
+          "city": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entries30d": {
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "industry": {
+            "type": "string"
+          },
+          "lastActivityAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overLimit": {
+            "type": "boolean"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "seatLimit": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "stateCode": {
+            "type": "string"
+          },
+          "suspendedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suspendedReason": {
+            "type": "string"
+          },
+          "users": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activeEmployees",
+          "city",
+          "createdAt",
+          "entries30d",
+          "id",
+          "industry",
+          "lastActivityAt",
+          "name",
+          "overLimit",
+          "plan",
+          "seatLimit",
+          "slug",
+          "stateCode",
+          "suspendedAt",
+          "suspendedReason",
+          "users"
+        ],
+        "type": "object"
+      },
+      "PlatformTenantInput": {
+        "properties": {
+          "plan": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan",
+          "reason",
+          "suspended"
+        ],
+        "type": "object"
+      },
       "Problem": {
         "properties": {
           "code": {
@@ -6503,6 +6684,9 @@
           "name": {
             "type": "string"
           },
+          "plan": {
+            "type": "string"
+          },
           "regularDailyMinutes": {
             "type": "integer"
           },
@@ -6516,6 +6700,16 @@
             "type": "string"
           },
           "street": {
+            "type": "string"
+          },
+          "suspendedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suspendedReason": {
             "type": "string"
           },
           "zip": {
@@ -6534,11 +6728,14 @@
           "maxDailyMinutes",
           "minRestMinutes",
           "name",
+          "plan",
           "regularDailyMinutes",
           "retentionMonths",
           "slug",
           "stateCode",
           "street",
+          "suspendedAt",
+          "suspendedReason",
           "zip"
         ],
         "type": "object"
@@ -7177,6 +7374,9 @@
           "isDemo": {
             "type": "boolean"
           },
+          "isPlatformAdmin": {
+            "type": "boolean"
+          },
           "lastLoginAt": {
             "format": "date-time",
             "type": [
@@ -7196,6 +7396,7 @@
           "email",
           "id",
           "isDemo",
+          "isPlatformAdmin",
           "lastLoginAt",
           "locale"
         ],
@@ -14923,6 +15124,224 @@
         ]
       }
     },
+    "/api/v1/platform/stats": {
+      "get": {
+        "description": "Rollen: platform",
+        "operationId": "getPlatformStats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformStats"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nicht angemeldet"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Keine Berechtigung oder Demo schreibgeschützt"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Fehler (RFC 9457)"
+          }
+        },
+        "summary": "Kennzahlen über alle Betriebe",
+        "tags": [
+          "Plattform"
+        ],
+        "x-roles": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants": {
+      "get": {
+        "description": "Rollen: platform",
+        "operationId": "getPlatformTenants",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlatformTenant"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nicht angemeldet"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Keine Berechtigung oder Demo schreibgeschützt"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Fehler (RFC 9457)"
+          }
+        },
+        "summary": "Alle Betriebe mit Tarif und Nutzung",
+        "tags": [
+          "Plattform"
+        ],
+        "x-roles": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{id}": {
+      "put": {
+        "description": "Rollen: platform",
+        "operationId": "putPlatformTenantsById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Client-Kennung (web, mobile, terminal); Schutz gegen CSRF.",
+            "in": "header",
+            "name": "X-ZeitWerk-Client",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Wiederholte Anfragen mit gleichem Schlüssel liefern 24 h lang die erste Antwort.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformTenantInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tenant"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nicht angemeldet"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Keine Berechtigung oder Demo schreibgeschützt"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Validierungsfehler"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Fehler (RFC 9457)"
+          }
+        },
+        "summary": "Tarif ändern, Betrieb sperren oder entsperren",
+        "tags": [
+          "Plattform"
+        ],
+        "x-demo-allowed": false,
+        "x-roles": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/project-bookings": {
       "get": {
         "operationId": "getProjectBookings",
@@ -21008,6 +21427,9 @@
     },
     {
       "name": "Organisation"
+    },
+    {
+      "name": "Plattform"
     },
     {
       "name": "Profil"

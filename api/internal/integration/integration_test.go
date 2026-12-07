@@ -534,3 +534,79 @@ func TestTerminalSyncKeepsPinLimit(t *testing.T) {
 		t.Fatalf("want 15 results with 5 rate limited, got %d with %d", len(out), limited)
 	}
 }
+
+// Platform admins and company roles must never reach each other's routes.
+func TestPlatformAndCompanyRolesAreSeparated(t *testing.T) {
+	p := login(t, liveSrv, seed.PlatformEmail)
+	var me struct {
+		Role string `json:"role"`
+	}
+	_ = json.Unmarshal(p.expect("GET", "/me", nil, http.StatusOK), &me)
+	if me.Role != "platform" {
+		t.Fatalf("platform role = %q", me.Role)
+	}
+	p.expect("GET", "/platform/stats", nil, http.StatusOK)
+	var ts []struct{ Slug string }
+	_ = json.Unmarshal(p.expect("GET", "/platform/tenants", nil, http.StatusOK), &ts)
+	if len(ts) != 3 {
+		t.Fatalf("platform sees %d companies, want 3", len(ts))
+	}
+	for _, path := range []string{"/employees", "/teams", "/time/today", "/members", "/audit", "/notifications"} {
+		p.expect("GET", path, nil, http.StatusForbidden)
+	}
+	for _, email := range []string{admin, hr, employee, payroll} {
+		c := login(t, liveSrv, email)
+		c.expect("GET", "/platform/stats", nil, http.StatusForbidden)
+		c.expect("GET", "/platform/tenants", nil, http.StatusForbidden)
+		c.expect("PUT", "/platform/tenants/"+uuid.NewString(), map[string]any{"plan": "starter"}, http.StatusForbidden)
+	}
+}
+
+// A suspended company cannot sign in until the platform reactivates it.
+func TestSuspendedCompanyCannotSignIn(t *testing.T) {
+	p := login(t, liveSrv, seed.PlatformEmail)
+	var ts []struct {
+		ID, Slug, Plan string
+	}
+	_ = json.Unmarshal(p.expect("GET", "/platform/tenants", nil, http.StatusOK), &ts)
+	var id, plan string
+	for _, x := range ts {
+		if x.Slug == "albrecht" {
+			id, plan = x.ID, x.Plan
+		}
+	}
+	path := "/platform/tenants/" + id
+	p.expect("PUT", path, map[string]any{"plan": plan, "suspended": true}, http.StatusUnprocessableEntity) // reason required
+	p.expect("PUT", path, map[string]any{"plan": plan, "suspended": true, "reason": "Rechnung offen"}, http.StatusOK)
+	t.Cleanup(func() { p.expect("PUT", path, map[string]any{"plan": plan}, http.StatusOK) })
+
+	jar, _ := cookiejar.New(nil)
+	c := &client{t: t, base: liveSrv.URL + "/api/v1", http: &http.Client{Jar: jar}}
+	status, body := c.do("POST", "/auth/login", map[string]string{"email": "paul.berger@ib-albrecht.example", "password": seed.DemoPassword}, nil)
+	if status != http.StatusForbidden || problemCode(body) != "tenant.suspended" {
+		t.Fatalf("login into suspended company: %d %s", status, body)
+	}
+	// the demo admin of several companies still gets into the others
+	a := login(t, liveSrv, admin)
+	var me struct {
+		Tenant      struct{ Slug string } `json:"tenant"`
+		Memberships []struct {
+			TenantSlug string `json:"tenantSlug"`
+		} `json:"memberships"`
+	}
+	_ = json.Unmarshal(a.expect("GET", "/me", nil, http.StatusOK), &me)
+	if me.Tenant.Slug == "albrecht" || len(me.Memberships) != 2 {
+		t.Fatalf("admin landed in %s with %d memberships", me.Tenant.Slug, len(me.Memberships))
+	}
+
+	p.expect("PUT", path, map[string]any{"plan": plan}, http.StatusOK)
+	login(t, liveSrv, "paul.berger@ib-albrecht.example")
+}
+
+func TestPlatformDemoIsReadOnly(t *testing.T) {
+	p := login(t, demoSrv, seed.PlatformEmail)
+	status, body := p.do("PUT", "/platform/tenants/"+uuid.NewString(), map[string]any{"plan": "starter"}, nil)
+	if status != http.StatusForbidden || problemCode(body) != "demo.read_only" {
+		t.Fatalf("platform demo write: %d %s", status, body)
+	}
+}

@@ -324,15 +324,15 @@ type Qualification struct {
 }
 
 type RefreshToken struct {
-	ID        uuid.UUID  `json:"id"`
-	UserID    uuid.UUID  `json:"userId"`
-	TenantID  uuid.UUID  `json:"tenantId"`
-	TokenHash []byte     `json:"-"`
-	FamilyID  uuid.UUID  `json:"familyId"`
-	ExpiresAt time.Time  `json:"expiresAt"`
-	RevokedAt *time.Time `json:"revokedAt"`
-	UserAgent string     `json:"userAgent"`
-	CreatedAt time.Time  `json:"createdAt"`
+	ID        uuid.UUID     `json:"id"`
+	UserID    uuid.UUID     `json:"userId"`
+	TenantID  uuid.NullUUID `json:"tenantId"`
+	TokenHash []byte        `json:"-"`
+	FamilyID  uuid.UUID     `json:"familyId"`
+	ExpiresAt time.Time     `json:"expiresAt"`
+	RevokedAt *time.Time    `json:"revokedAt"`
+	UserAgent string        `json:"userAgent"`
+	CreatedAt time.Time     `json:"createdAt"`
 }
 
 type Role struct {
@@ -438,23 +438,26 @@ type Team struct {
 }
 
 type Tenant struct {
-	ID                  uuid.UUID `json:"id"`
-	Name                string    `json:"name"`
-	Slug                string    `json:"slug"`
-	Industry            string    `json:"industry"`
-	Street              string    `json:"street"`
-	Zip                 string    `json:"zip"`
-	City                string    `json:"city"`
-	StateCode           string    `json:"stateCode"`
-	MaxDailyMinutes     int32     `json:"maxDailyMinutes"`
-	RegularDailyMinutes int32     `json:"regularDailyMinutes"`
-	MinRestMinutes      int32     `json:"minRestMinutes"`
-	BreakAfter6hMinutes int32     `json:"breakAfter6hMinutes"`
-	BreakAfter9hMinutes int32     `json:"breakAfter9hMinutes"`
-	GeoCaptureEnabled   bool      `json:"geoCaptureEnabled"`
-	AutoCloseAfterHours int32     `json:"autoCloseAfterHours"`
-	RetentionMonths     int32     `json:"retentionMonths"`
-	CreatedAt           time.Time `json:"createdAt"`
+	ID                  uuid.UUID  `json:"id"`
+	Name                string     `json:"name"`
+	Slug                string     `json:"slug"`
+	Industry            string     `json:"industry"`
+	Street              string     `json:"street"`
+	Zip                 string     `json:"zip"`
+	City                string     `json:"city"`
+	StateCode           string     `json:"stateCode"`
+	MaxDailyMinutes     int32      `json:"maxDailyMinutes"`
+	RegularDailyMinutes int32      `json:"regularDailyMinutes"`
+	MinRestMinutes      int32      `json:"minRestMinutes"`
+	BreakAfter6hMinutes int32      `json:"breakAfter6hMinutes"`
+	BreakAfter9hMinutes int32      `json:"breakAfter9hMinutes"`
+	GeoCaptureEnabled   bool       `json:"geoCaptureEnabled"`
+	AutoCloseAfterHours int32      `json:"autoCloseAfterHours"`
+	RetentionMonths     int32      `json:"retentionMonths"`
+	CreatedAt           time.Time  `json:"createdAt"`
+	Plan                string     `json:"plan"`
+	SuspendedAt         *time.Time `json:"suspendedAt"`
+	SuspendedReason     string     `json:"suspendedReason"`
 }
 
 type Terminal struct {
@@ -539,16 +542,17 @@ type TimeEntryBreak struct {
 }
 
 type User struct {
-	ID           uuid.UUID   `json:"id"`
-	Email        string      `json:"email"`
-	PasswordHash string      `json:"-"`
-	DisplayName  string      `json:"displayName"`
-	Locale       string      `json:"locale"`
-	IsDemo       bool        `json:"isDemo"`
-	DemoFeatured pgtype.Int2 `json:"demoFeatured"`
-	Disabled     bool        `json:"disabled"`
-	LastLoginAt  *time.Time  `json:"lastLoginAt"`
-	CreatedAt    time.Time   `json:"createdAt"`
+	ID              uuid.UUID   `json:"id"`
+	Email           string      `json:"email"`
+	PasswordHash    string      `json:"-"`
+	DisplayName     string      `json:"displayName"`
+	Locale          string      `json:"locale"`
+	IsDemo          bool        `json:"isDemo"`
+	DemoFeatured    pgtype.Int2 `json:"demoFeatured"`
+	Disabled        bool        `json:"disabled"`
+	LastLoginAt     *time.Time  `json:"lastLoginAt"`
+	CreatedAt       time.Time   `json:"createdAt"`
+	IsPlatformAdmin bool        `json:"isPlatformAdmin"`
 }
 
 type WageType struct {

@@ -5,7 +5,7 @@ import { useApi } from "./api/hooks";
 import type { Schemas } from "./api/client";
 
 export type Me = Schemas["Me"];
-export type Role = "employee" | "team_lead" | "hr" | "admin" | "payroll";
+export type Role = "employee" | "team_lead" | "hr" | "admin" | "payroll" | "platform";
 
 interface Session {
   me: Me;

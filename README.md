@@ -24,9 +24,12 @@ schreibgeschützt, jede Nacht zurückgesetzt. Zugänge: [DEMO_USERS.md](DEMO_USE
 | Projekte | Projektzeiten, Kunden, Budgets und Auswertung je Mitarbeiter und Monat |
 | Auswertungen | Soll/Ist, Fehlzeitenquote, Projektstunden, ArbZG, Mindestlohn (§ 17 MiLoG); CSV und Druck |
 | Verwaltung | Standorte, Abteilungen, Teams, Arbeitszeitmodelle, Feiertage, Terminals, Benutzer und Rollen, Protokoll |
+| Plattform | Betreiber-Ansicht über alle Betriebe: Kennzahlen, Tarife mit Platzgrenzen, Betrieb sperren und entsperren (mit Grund im Protokoll) |
 | Datenschutz | Datenauskunft als JSON, Löschanträge, kein Tracking, Schriften vom eigenen Server, Krankheit ohne Diagnose |
 
-**Rollen:** Mitarbeiter · Teamleitung · Personal · Administration · Lohnbüro (ein Lohnbüro kann mehrere Mandanten betreuen).
+**Rollen:** Mitarbeiter · Teamleitung · Personal · Administration · Lohnbüro (ein Lohnbüro kann mehrere Mandanten betreuen),
+dazu der Plattform-Admin des Betreibers. Er sieht nur die Plattform-Seiten und keine Personaldaten der Betriebe; Firmenrollen
+erreichen die Plattform nicht.
 
 ## Technik
 
@@ -37,7 +40,7 @@ schreibgeschützt, jede Nacht zurückgesetzt. Zugänge: [DEMO_USERS.md](DEMO_USE
 - **Barrierefreiheit:** WCAG 2.1 AA, geprüft mit axe in den E2E-Tests; Deutsch zuerst, Englisch umschaltbar; Zeitzone Europe/Berlin
 - **Betrieb:** Distroless-Image (non-root), Healthcheck `/api/health`, Caddy mit HTTPS, tägliches Datenbank-Backup
 
-Zahlen: 47 Tabellen, 165 Endpunkte, 51 Seiten, 5 Rollen, 100 Beispiel-Mitarbeitende in drei Betrieben.
+Zahlen: 47 Tabellen, 168 Endpunkte, 53 Seiten, 5 Firmenrollen plus Plattform-Admin, 100 Beispiel-Mitarbeitende in drei Betrieben.
 
 ```
 api/            Go-API: cmd/ (api, seed, openapi, devdb), internal/ (handler, service, domain, db, store, seed, worker)
@@ -89,6 +92,16 @@ Mandantentrennung durch RLS, Rollenrechte, Demo-Schreibschutz, Refresh-Token-Die
 
 Mit `DEMO_MODE=true` sind alle Demo-Zugänge im Backend schreibgeschützt (`403 demo.read_only`); das Terminal prüft
 Buchungen vollständig und rollt sie zurück. Der Worker setzt die Daten jede Nacht um 3 Uhr (Berlin) neu auf.
+
+## Plattform-Admin anlegen
+
+Ein privates Plattform-Konto (kein Demo-Konto, bleibt beim nächtlichen Zurücksetzen erhalten) legt der Betreiber auf dem Server an:
+
+```bash
+docker compose run --rm --no-deps api platform-admin admin@example.com "Plattform-Administration"
+```
+
+Der Befehl gibt das erzeugte Passwort einmal aus; erneut aufgerufen setzt er ein neues Passwort.
 
 ---
 

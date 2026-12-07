@@ -28,7 +28,21 @@ type LoginInput struct {
 	TenantID *uuid.UUID `json:"tenantId,omitempty"`
 }
 
-var errBadLogin = apperr.Unauthorized("E-Mail-Adresse oder Passwort ist falsch.")
+var (
+	errBadLogin  = apperr.Unauthorized("E-Mail-Adresse oder Passwort ist falsch.")
+	errSuspended = &apperr.Error{Status: 403, Code: "tenant.suspended", Detail: "Der Zugang dieses Betriebs ist gesperrt. Bitte wenden Sie sich an den ZeitWerk-Support."}
+)
+
+// activeMemberships drops companies that the platform has suspended.
+func activeMemberships(ms []store.ListMembershipsForUserRow) []store.ListMembershipsForUserRow {
+	out := make([]store.ListMembershipsForUserRow, 0, len(ms))
+	for _, m := range ms {
+		if m.TenantSuspendedAt == nil {
+			out = append(out, m)
+		}
+	}
+	return out
+}
 
 // Login verifies credentials and opens a session in the requested or first tenant.
 func (s *Service) Login(ctx context.Context, in LoginInput, userAgent, ip string) (Session, error) {
@@ -55,12 +69,26 @@ func (s *Service) Login(ctx context.Context, in LoginInput, userAgent, ip string
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.user_id', $1, true)`, u.ID.String()); err != nil {
 			return err
 		}
-		ms, err := q.ListMembershipsForUser(ctx, u.ID)
+		all, err := q.ListMembershipsForUser(ctx, u.ID)
 		if err != nil {
 			return err
 		}
-		if len(ms) == 0 {
+		if len(all) == 0 && u.IsPlatformAdmin {
+			if err := q.TouchLogin(ctx, u.ID); err != nil {
+				return err
+			}
+			sess, err = s.issue(ctx, q, tx, u, uuid.Nil, RolePlatform, uuid.NullUUID{}, uuid.New(), userAgent)
+			if err != nil {
+				return err
+			}
+			return audit(ctx, q, Actor{UserID: u.ID, IP: ip}, "auth.login", "user", u.ID, nil)
+		}
+		ms := activeMemberships(all)
+		if len(all) == 0 {
 			return apperr.Forbidden("Ihr Konto ist keinem Betrieb zugeordnet.")
+		}
+		if len(ms) == 0 {
+			return errSuspended
 		}
 		m := ms[0]
 		if in.TenantID != nil {
@@ -89,7 +117,11 @@ func (s *Service) Login(ctx context.Context, in LoginInput, userAgent, ip string
 func (s *Service) issue(ctx context.Context, q *store.Queries, tx pgx.Tx, u store.User, tenant uuid.UUID, role string, emp uuid.NullUUID, family uuid.UUID, ua string) (Session, error) {
 	// From here on the transaction acts inside the chosen tenant, so RLS
 	// accepts the session's audit and notification rows.
-	if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)`, tenant.String(), u.ID.String()); err != nil {
+	tenantStr := ""
+	if tenant != uuid.Nil {
+		tenantStr = tenant.String()
+	}
+	if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)`, tenantStr, u.ID.String()); err != nil {
 		return Session{}, err
 	}
 	now := s.Now()
@@ -109,7 +141,7 @@ func (s *Service) issue(ctx context.Context, q *store.Queries, tx pgx.Tx, u stor
 		ua = ua[:200]
 	}
 	if _, err := q.InsertRefreshToken(ctx, store.InsertRefreshTokenParams{
-		UserID: u.ID, TenantID: tenant, TokenHash: hash, FamilyID: family, ExpiresAt: now.Add(auth.RefreshTTL), UserAgent: ua,
+		UserID: u.ID, TenantID: uuid.NullUUID{UUID: tenant, Valid: tenant != uuid.Nil}, TokenHash: hash, FamilyID: family, ExpiresAt: now.Add(auth.RefreshTTL), UserAgent: ua,
 	}); err != nil {
 		return Session{}, err
 	}
@@ -148,9 +180,22 @@ func (s *Service) Refresh(ctx context.Context, token, userAgent string) (Session
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.user_id', $1, true)`, u.ID.String()); err != nil {
 			return err
 		}
-		m, err := q.GetMembership(ctx, store.GetMembershipParams{UserID: u.ID, TenantID: rt.TenantID})
+		if !rt.TenantID.Valid {
+			if !u.IsPlatformAdmin {
+				return apperr.Unauthorized("Bitte melden Sie sich erneut an.")
+			}
+			if err := q.RevokeRefreshToken(ctx, rt.ID); err != nil {
+				return err
+			}
+			sess, err = s.issue(ctx, q, tx, u, uuid.Nil, RolePlatform, uuid.NullUUID{}, rt.FamilyID, userAgent)
+			return err
+		}
+		m, err := q.GetMembership(ctx, store.GetMembershipParams{UserID: u.ID, TenantID: rt.TenantID.UUID})
 		if err != nil {
 			return apperr.Unauthorized("Kein Zugang mehr zu diesem Betrieb.")
+		}
+		if m.TenantSuspendedAt != nil {
+			return errSuspended
 		}
 		if err := q.RevokeRefreshToken(ctx, rt.ID); err != nil {
 			return err
@@ -224,6 +269,11 @@ func (s *Service) GetMe(ctx context.Context, a Actor) (Me, error) {
 			return err
 		}
 		u.PasswordHash = ""
+		if a.Role == RolePlatform {
+			me = Me{User: u, Tenant: store.Tenant{Name: "ZeitWerk Plattform", Slug: "plattform", Plan: "enterprise"}, Role: a.Role,
+				Memberships: []store.ListMembershipsForUserRow{}, LedTeams: []uuid.UUID{}, Demo: a.Demo}
+			return nil
+		}
 		t, err := q.GetTenant(ctx, a.TenantID)
 		if err != nil {
 			return err
@@ -232,7 +282,7 @@ func (s *Service) GetMe(ctx context.Context, a Actor) (Me, error) {
 		if err != nil {
 			return err
 		}
-		me = Me{User: u, Tenant: t, Role: a.Role, Memberships: ms, LedTeams: a.LedTeams, Demo: a.Demo}
+		me = Me{User: u, Tenant: t, Role: a.Role, Memberships: activeMemberships(ms), LedTeams: a.LedTeams, Demo: a.Demo}
 		if me.LedTeams == nil {
 			me.LedTeams = []uuid.UUID{}
 		}
@@ -257,6 +307,9 @@ func (s *Service) SwitchTenant(ctx context.Context, a Actor, tenant uuid.UUID, o
 		m, err := q.GetMembership(ctx, store.GetMembershipParams{UserID: a.UserID, TenantID: tenant})
 		if err != nil {
 			return apperr.Forbidden("Kein Zugang zu diesem Betrieb.")
+		}
+		if m.TenantSuspendedAt != nil {
+			return errSuspended
 		}
 		u, err := q.GetUser(ctx, a.UserID)
 		if err != nil {

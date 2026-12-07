@@ -21,12 +21,12 @@ UPDATE users SET password_hash = $2 WHERE id = $1;
 UPDATE users SET disabled = $2 WHERE id = $1;
 
 -- name: ListMembershipsForUser :many
-SELECT m.*, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT m.*, t.name AS tenant_name, t.slug AS tenant_slug, t.suspended_at AS tenant_suspended_at
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.user_id = $1 ORDER BY t.name;
 
 -- name: GetMembership :one
-SELECT m.*, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT m.*, t.name AS tenant_name, t.slug AS tenant_slug, t.suspended_at AS tenant_suspended_at
 FROM memberships m JOIN tenants t ON t.id = m.tenant_id
 WHERE m.user_id = $1 AND m.tenant_id = $2;
 
@@ -62,7 +62,8 @@ SELECT * FROM refresh_tokens WHERE id = $1;
 DELETE FROM refresh_tokens WHERE expires_at < now() - interval '1 day';
 
 -- name: ListDemoAccounts :many
-SELECT DISTINCT ON (u.demo_featured) u.email, u.display_name, m.role, t.name AS tenant_name, u.demo_featured
-FROM users u JOIN memberships m ON m.user_id = u.id JOIN tenants t ON t.id = m.tenant_id
+SELECT DISTINCT ON (u.demo_featured) u.email, u.display_name,
+  coalesce(m.role, 'platform')::text AS role, coalesce(t.name, 'ZeitWerk Plattform')::text AS tenant_name, u.demo_featured
+FROM users u LEFT JOIN memberships m ON m.user_id = u.id LEFT JOIN tenants t ON t.id = m.tenant_id
 WHERE u.is_demo AND u.demo_featured IS NOT NULL AND NOT u.disabled
 ORDER BY u.demo_featured, t.name;

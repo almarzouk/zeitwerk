@@ -189,7 +189,7 @@ function describeAgent(ua: string) {
 
 export default function ProfilePage() {
   const { t } = useI18n();
-  const { me, employeeId } = useSession();
+  const { me, employeeId, role } = useSession();
   return (
     <>
       <PageHeader title={t("profile.title")} subtitle={t("profile.subtitle")} />
@@ -211,6 +211,7 @@ export default function ProfilePage() {
         <Section title={<span className="inline-flex items-center gap-2"><Laptop className="size-4" aria-hidden />{t("profile.sessions")}</span>}>
           <Sessions />
         </Section>
+        {role !== "platform" && (
         <Section
           className="lg:col-span-2"
           title={<span className="inline-flex items-center gap-2"><ShieldCheck className="size-4" aria-hidden />{t("profile.privacy")}</span>}
@@ -242,6 +243,7 @@ export default function ProfilePage() {
             )}
           </div>
         </Section>
+        )}
       </div>
     </>
   );

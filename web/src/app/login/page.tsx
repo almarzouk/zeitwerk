@@ -42,7 +42,7 @@ function LoginForm() {
       const next = params.get("next");
       router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : homeFor(s.me.role as Role, Boolean(s.me.employee)));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t("state.error"));
+      setError(e instanceof ApiError ? (e.code === "tenant.suspended" ? t("auth.suspended") : e.message) : t("state.error"));
       setBusy(null);
     }
   };

@@ -6,6 +6,8 @@ const denied: [string, number, string[]][] = [
   ["Mitarbeiter", ROLE.employee, ["/benutzer", "/mitarbeiter", "/lohnexport", "/projekte", "/standorte", "/protokoll"]],
   ["Teamleitung", ROLE.lead, ["/firma", "/benutzer", "/lohnexport", "/protokoll"]],
   ["Lohnbüro", ROLE.payroll, ["/mitarbeiter", "/genehmigungen", "/heute", "/firma"]],
+  ["Administration", ROLE.admin, ["/plattform", "/plattform/betriebe"]],
+  ["Plattform", ROLE.platform, ["/mitarbeiter", "/uebersicht", "/firma", "/benachrichtigungen", "/heute"]],
 ];
 
 for (const [name, featured, paths] of denied) {
@@ -41,4 +43,21 @@ test("Admin erreicht alle Verwaltungsseiten", async ({ page }) => {
     await expect(page.getByTestId("forbidden"), path).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
   }
+});
+
+test("Plattform-Admin landet auf der Plattform-Übersicht und sieht alle Betriebe", async ({ page }) => {
+  await loginAs(page, ROLE.platform);
+  await expect(page).toHaveURL(/\/plattform$/);
+  await expect(page.getByRole("heading", { name: "Plattform-Übersicht" })).toBeVisible();
+  await open(page, "/plattform/betriebe");
+  for (const name of ["Bäckerei Sonnenkorn", "Ingenieurbüro Albrecht", "Hotel Alte Post Lüneburg"]) {
+    await expect(page.getByText(name, { exact: false }).first()).toBeVisible();
+  }
+  const res = await page.request.get("/api/v1/employees");
+  expect(res.status()).toBe(403);
+});
+
+test("Firmenrollen erreichen die Plattform-API nicht", async ({ page }) => {
+  await loginAs(page, ROLE.admin);
+  expect((await page.request.get("/api/v1/platform/tenants")).status()).toBe(403);
 });

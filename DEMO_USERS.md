@@ -14,6 +14,7 @@ Auf der Login-Seite reicht ein Klick auf die Rolle.
 | 5 | Mitarbeiter mit Projekten | Paul Berger | paul.berger@ib-albrecht.example | Ingenieurbüro Albrecht GmbH, München |
 | 6 | Lohnbüro | Steuerkanzlei Hartwig | lohnbuero@kanzlei-hartwig.example | betreut alle drei Betriebe |
 | 7 | Teamleitung | Melanie Thiele | melanie.thiele@altepost-lueneburg.example | Hotel Alte Post Lüneburg |
+| 8 | Plattform-Admin | Plattform Demo | plattform@zeitwerk.example | Betreiber-Ansicht über alle Betriebe |
 
 Alle weiteren Beschäftigten melden sich nach dem Muster `vorname.nachname@<betrieb>.example` an
 (Umlaute als ae/oe/ue/ss), ebenfalls mit dem Demo-Passwort.

@@ -36,6 +36,7 @@ import {
   Contact,
   FolderKanban,
   Lock,
+  Server,
 } from "lucide-react";
 import type { Key } from "./i18n";
 import type { Role } from "./session";
@@ -128,7 +129,16 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+export const PLATFORM_NAV: NavGroup = {
+  label: "nav.group.platform",
+  items: [
+    { href: "/plattform", label: "nav.platform", icon: Gauge, roles: ["platform"] },
+    { href: "/plattform/betriebe", label: "nav.platformTenants", icon: Server, roles: ["platform"] },
+  ],
+};
+
 export function navFor(role: Role, hasEmployee: boolean): NavGroup[] {
+  if (role === "platform") return [PLATFORM_NAV];
   return NAV.map((g) => ({
     ...g,
     items: g.items.filter((i) => (i.self ? hasEmployee : !i.roles || i.roles.includes(role))),
@@ -139,6 +149,9 @@ export function navFor(role: Role, hasEmployee: boolean): NavGroup[] {
  *  navigation (profile, notifications) are open to every signed-in user;
  *  detail pages follow their list page. The API checks every call again. */
 export function routeAllowed(path: string, role: Role, hasEmployee: boolean): boolean {
+  // the platform admin has no company: only its own pages and the profile
+  if (role === "platform") return path === "/" || path === "/profil" || path === "/plattform" || path.startsWith("/plattform/");
+  if (path === "/plattform" || path.startsWith("/plattform/")) return false;
   const first = "/" + (path.split("/")[1] ?? "");
   const known = NAV.some((g) => g.items.some((i) => i.href === first));
   if (!known) return true;
@@ -147,6 +160,7 @@ export function routeAllowed(path: string, role: Role, hasEmployee: boolean): bo
 
 /** the landing page after sign-in */
 export function homeFor(role: Role, hasEmployee: boolean): string {
+  if (role === "platform") return "/plattform";
   if (role === "employee") return "/heute";
   if (role === "payroll") return "/lohnexport";
   return hasEmployee && role === "team_lead" ? "/uebersicht" : "/uebersicht";
@@ -160,6 +174,12 @@ export function bottomBar(role: Role, hasEmployee: boolean): { href: string; lab
       { href: "/zeiten", label: "nav.times", icon: Clock },
       { href: "/abwesenheiten", label: "nav.absences", icon: Palmtree },
       { href: "/dienstplan", label: "nav.myShifts", icon: CalendarDays },
+    ];
+  }
+  if (role === "platform") {
+    return [
+      { href: "/plattform", label: "nav.platform", icon: Gauge },
+      { href: "/plattform/betriebe", label: "nav.platformTenants", icon: Server },
     ];
   }
   if (role === "payroll") {
@@ -176,4 +196,12 @@ export function bottomBar(role: Role, hasEmployee: boolean): { href: string; lab
   ];
   items.push(hasEmployee ? { href: "/heute", label: "nav.today", icon: Sun } : { href: "/mitarbeiter", label: "nav.employees", icon: Users });
   return items;
+}
+
+const ALL_HREFS = [...NAV, PLATFORM_NAV].flatMap((g) => g.items.map((i) => i.href));
+const under = (path: string, href: string) => path === href || path.startsWith(href + "/");
+
+/** isActive marks a nav link: the longest matching entry wins, so /plattform is not lit on /plattform/betriebe. */
+export function isActive(path: string, href: string): boolean {
+  return under(path, href) && !ALL_HREFS.some((h) => h.length > href.length && under(path, h));
 }

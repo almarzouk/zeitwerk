@@ -10,6 +10,7 @@ export const ROLE = {
   projectEmployee: 5,
   payroll: 6,
   hotelLead: 7,
+  platform: 8,
 } as const;
 
 export const DEMO_PASSWORD = "ZeitWerk-Demo-2026";

@@ -27,6 +27,7 @@ export function CrudPage<T extends { id: string }>({
   transform,
   saved,
   canEdit = true,
+  canCreate,
   deletable,
   extraActions,
   rowHref,
@@ -44,6 +45,8 @@ export function CrudPage<T extends { id: string }>({
   transform?: (v: Record<string, unknown>) => unknown;
   saved: string;
   canEdit?: boolean;
+  /** show the new button; defaults to canEdit */
+  canCreate?: boolean;
   deletable?: (row: T) => boolean;
   extraActions?: (row: T) => React.ReactNode;
   rowHref?: (row: T) => string;
@@ -99,7 +102,7 @@ export function CrudPage<T extends { id: string }>({
         actions={
           <>
             {headerExtra}
-            {canEdit && (
+            {(canCreate ?? canEdit) && (
               <Button
                 onClick={() => {
                   setEditing(null);

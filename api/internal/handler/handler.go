@@ -66,7 +66,7 @@ func (h *Handler) Router() http.Handler {
 	r.Get("/api/v1/openapi.json", h.ServeOpenAPI(Version))
 	r.Route("/api/v1", func(r chi.Router) {
 		h.mount(r, h.Routes())
-		r.With(h.userMW(false)).Get("/team/live/stream", h.liveStream)
+		r.With(h.userMW(false, ScopeCompany)).Get("/team/live/stream", h.liveStream)
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperr.NotFound("Die Adresse"))
@@ -108,12 +108,17 @@ func (h *Handler) authenticate(r *http.Request) (service.Actor, error) {
 }
 
 // userMW authenticates the caller and blocks writes in the read-only demo.
-func (h *Handler) userMW(demoOK bool) func(http.Handler) http.Handler {
+func (h *Handler) userMW(demoOK bool, scope Scope) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			a, err := h.authenticate(r)
 			if err != nil {
 				httpx.WriteError(w, r, err)
+				return
+			}
+			// platform admins and company users never share routes, except the own profile
+			if platform := a.Role == service.RolePlatform; scope != ScopeAny && platform != (scope == ScopePlatform) {
+				httpx.WriteError(w, r, apperr.Forbidden("Für diese Aktion fehlt Ihnen die Berechtigung."))
 				return
 			}
 			if a.Demo && h.Cfg.DemoMode && isWrite(r.Method) && !demoOK {

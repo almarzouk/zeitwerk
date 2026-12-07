@@ -4,10 +4,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -23,6 +25,15 @@ func main() {
 	// "api healthcheck" lets the container check itself without a shell or curl.
 	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
 		os.Exit(healthcheck())
+	}
+	// "api platform-admin EMAIL [NAME]" creates the operator's platform admin
+	// account (or resets its password) and prints the new password once.
+	if len(os.Args) > 2 && os.Args[1] == "platform-admin" {
+		if err := platformAdmin(os.Args[2], strings.Join(os.Args[3:], " ")); err != nil {
+			fmt.Fprintln(os.Stderr, "platform-admin:", err)
+			os.Exit(1)
+		}
+		return
 	}
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	if err := run(); err != nil {
@@ -108,4 +119,29 @@ func healthcheck() int {
 		return 1
 	}
 	return 0
+}
+
+func platformAdmin(email, name string) error {
+	if name == "" {
+		name = "Plattform-Administration"
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	database, err := db.Open(ctx, cfg.DatabaseURL, 2)
+	if err != nil {
+		return err
+	}
+	defer database.Close()
+	if _, err := database.Migrate(ctx); err != nil {
+		return err
+	}
+	pw, err := service.New(database, cfg).EnsurePlatformAdmin(ctx, email, name)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("E-Mail:   %s\nPasswort: %s\n", strings.ToLower(strings.TrimSpace(email)), pw)
+	return nil
 }
