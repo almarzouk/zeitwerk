@@ -1,6 +1,6 @@
 # Copy to /opt/infra/caddy/sites/zeitwerk.caddy and set the hostname.
 # One origin: /api goes straight to the Go API, everything else to Next.js.
-zeitwerk.82-29-179-157.sslip.io {
+zeitwerk.example.com {
 	import security_headers
 	# Terminals may store the location when the company enables it.
 	header Permissions-Policy "camera=(self), microphone=(), geolocation=(self)"
