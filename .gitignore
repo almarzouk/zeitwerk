@@ -1,0 +1,41 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# build output
+web/node_modules/
+web/.next/
+web/out/
+web/*.tsbuildinfo
+web/test-results/
+web/playwright-report/
+web/blob-report/
+api/bin/
+*.test
+coverage*.out
+
+# local tools and notes
+*.local.md
+NEXT*.md
+.DS_Store
+.idea/
+.vscode/
+
+# AI assistant files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.cursor/
+.cursorrules
+.codex/
+AGENTS.md
+.aider*
+.copilot/
+.github/copilot-instructions.md
+.windsurf*
+.grok/
+.gemini/
+GEMINI.md
