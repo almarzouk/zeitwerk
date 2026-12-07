@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ZeitWerk design tokens: cool paper white, ink blue, warm amber for time. */
+:root {
+  --background: #f7f8fa;
+  --foreground: #161a23;
+  --card: #ffffff;
+  --card-foreground: #161a23;
+  --popover: #ffffff;
+  --popover-foreground: #161a23;
+  --primary: #3048c9;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eaeefc;
+  --secondary: #f1f3f7;
+  --secondary-foreground: #161a23;
+  --muted: #f1f3f7;
+  --muted-foreground: #565d6d;
+  --accent: #eef1f6;
+  --accent-foreground: #161a23;
+  --destructive: #c62828;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdecec;
+  --warning: #9a5b00;
+  --warning-soft: #fff3dc;
+  --success: #17794a;
+  --success-soft: #e5f5ec;
+  --info: #1f5fbf;
+  --info-soft: #e6effb;
+  --amber: #f0a020;
+  --border: #e3e6ec;
+  --input: #d9dde5;
+  --ring: #3048c9;
+  --radius: 0.625rem;
+  --sidebar: #11162a;
+  --sidebar-foreground: #c9cfe0;
+  --sidebar-muted: #8a93ab;
+  --sidebar-active: #1f2a4d;
+}
+
+.dark {
+  --background: #0e1220;
+  --foreground: #e8ebf3;
+  --card: #151a2b;
+  --card-foreground: #e8ebf3;
+  --popover: #151a2b;
+  --popover-foreground: #e8ebf3;
+  --primary: #7d90f5;
+  --primary-foreground: #0e1220;
+  --primary-soft: #1e2745;
+  --secondary: #1c2236;
+  --secondary-foreground: #e8ebf3;
+  --muted: #1c2236;
+  --muted-foreground: #a2aac0;
+  --accent: #222943;
+  --accent-foreground: #e8ebf3;
+  --destructive: #f26d6d;
+  --destructive-foreground: #0e1220;
+  --destructive-soft: #3a1c22;
+  --warning: #f2b450;
+  --warning-soft: #3a2c14;
+  --success: #4cc98a;
+  --success-soft: #15332a;
+  --info: #6ea5f5;
+  --info-soft: #172640;
+  --amber: #f2b450;
+  --border: #262d45;
+  --input: #2e3652;
+  --ring: #7d90f5;
+  --sidebar: #0a0e1a;
+  --sidebar-foreground: #c9cfe0;
+  --sidebar-muted: #8a93ab;
+  --sidebar-active: #1a2240;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-amber: var(--amber);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --shadow-card: 0 1px 2px rgb(17 22 42 / 0.04), 0 4px 14px rgb(17 22 42 / 0.05);
+  --shadow-pop: 0 4px 12px rgb(17 22 42 / 0.08), 0 12px 32px rgb(17 22 42 / 0.12);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--foreground);
+  }
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

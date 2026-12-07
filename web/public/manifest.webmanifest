@@ -1,0 +1,11 @@
+{
+  "name": "ZeitWerk",
+  "short_name": "ZeitWerk",
+  "description": "Arbeitszeiterfassung und Schichtplanung",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#3048c9",
+  "lang": "de",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
