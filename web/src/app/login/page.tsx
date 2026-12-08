@@ -1,53 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CalendarCheck, FileSpreadsheet, Loader2, Scale, Tablet } from "lucide-react";
+import { CalendarCheck, FileSpreadsheet, Loader2, Scale, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Avatar } from "@/components/app/page";
+import { DEMO_PASSWORD, DemoAccountList, useDemoAccounts, useSignIn } from "@/components/app/demo-login";
 import { DemoBanner, Logo } from "@/components/app/shell";
-import { api, ApiError, type Schemas } from "@/lib/api/client";
 import { useI18n, type Key } from "@/lib/i18n";
-import { homeFor } from "@/lib/nav";
-import type { Role } from "@/lib/session";
-
-const DEMO_PASSWORD = "ZeitWerk-Demo-2026";
 
 function LoginForm() {
   const { t, locale, setLocale } = useI18n();
-  const router = useRouter();
   const params = useSearchParams();
-  const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const demo = useQuery({
-    queryKey: ["demo-accounts"],
-    queryFn: () => api<Schemas["ListDemoAccountsRow"][]>("/auth/demo-accounts"),
-    staleTime: 300_000,
-  });
-
-  const signIn = async (mail: string, pw: string) => {
-    setBusy(mail);
-    setError(null);
-    try {
-      const s = await api<Schemas["SessionInfoOut"]>("/auth/login", { method: "POST", body: { email: mail, password: pw } });
-      qc.clear();
-      qc.setQueryData(["/me", {}], s.me);
-      const next = params.get("next");
-      router.replace(next && next.startsWith("/") && !next.startsWith("//") ? next : homeFor(s.me.role as Role, Boolean(s.me.employee)));
-    } catch (e) {
-      setError(e instanceof ApiError ? (e.code === "tenant.suspended" ? t("auth.suspended") : e.message) : t("state.error"));
-      setBusy(null);
-    }
-  };
-
-  const accounts = (demo.data ?? []).slice().sort((a, b) => (a.demoFeatured ?? 99) - (b.demoFeatured ?? 99));
+  const { signIn, busy, error } = useSignIn(params.get("next"));
+  const { accounts } = useDemoAccounts();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -59,7 +29,9 @@ function LoginForm() {
             className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full border-[48px] border-white/[0.03]"
           />
           <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-24 size-80 rounded-full bg-primary/25 blur-3xl" />
-          <Logo light className="text-xl" />
+          <Link href="/" className="relative w-fit rounded-lg">
+            <Logo light className="text-xl" />
+          </Link>
           <div className="relative mt-auto max-w-md">
             <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white text-balance">{t("app.tagline")}</h1>
             <ul className="mt-8 space-y-4">
@@ -84,7 +56,9 @@ function LoginForm() {
 
         <main className="flex flex-col px-5 py-8 sm:px-10">
           <div className="flex items-center justify-between">
-            <Logo className="lg:invisible" />
+            <Link href="/" className="rounded-lg lg:invisible">
+              <Logo />
+            </Link>
             <button
               className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:bg-accent"
               onClick={() => setLocale(locale === "de" ? "en" : "de")}
@@ -140,32 +114,7 @@ function LoginForm() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t("login.demoHint", { pw: DEMO_PASSWORD })}
                 </p>
-                <ul className="mt-3 grid gap-2">
-                  {accounts.map((a) => (
-                    <li key={a.email}>
-                      <button
-                        type="button"
-                        data-testid={`demo-${a.demoFeatured}`}
-                        onClick={() => signIn(a.email, DEMO_PASSWORD)}
-                        disabled={busy !== null}
-                        className="group flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40 hover:bg-primary-soft/40 disabled:opacity-60"
-                      >
-                        <Avatar name={a.displayName} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{a.displayName}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {t(`role.${a.role}` as Key)} · {a.tenantName}
-                          </span>
-                        </span>
-                        {busy === a.email ? (
-                          <Loader2 className="size-4 animate-spin text-primary" />
-                        ) : (
-                          <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <DemoAccountList accounts={accounts} busy={busy} onSignIn={(mail) => signIn(mail, DEMO_PASSWORD)} />
               </section>
             )}
 

@@ -8,7 +8,9 @@ export function LegalShell({ title, children }: { title: string; children: React
     <div className="min-h-dvh bg-background">
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Logo />
+          <Link href="/" className="rounded-lg">
+            <Logo />
+          </Link>
           <Link href="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
             <ArrowLeft className="size-4" aria-hidden /> Zur Anmeldung
           </Link>

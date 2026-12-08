@@ -82,8 +82,10 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}, 
   if (res.status === 401 && !retried && !path.startsWith("/auth/")) {
     if (await refreshSession()) return api<T>(path, opts, true);
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-      const next = encodeURIComponent(window.location.pathname + window.location.search);
-      window.location.assign(`/login?next=${next}`);
+      // The session is gone: drop the hint cookie so "/" shows the landing page again.
+      document.cookie = "zw_auth=; path=/; max-age=0; samesite=lax";
+      const here = window.location.pathname + window.location.search;
+      window.location.assign(here === "/" ? "/" : `/login?next=${encodeURIComponent(here)}`);
     }
   }
   if (!res.ok) {
