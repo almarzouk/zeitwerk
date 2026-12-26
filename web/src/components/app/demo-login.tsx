@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Loader2 } from "lucide-react";
-import { Avatar } from "@/components/app/page";
 import { api, ApiError, type Schemas } from "@/lib/api/client";
 import { useI18n, type Key } from "@/lib/i18n";
 import { homeFor } from "@/lib/nav";
 import type { Role } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const DEMO_PASSWORD = "ZeitWerk-Demo-2026";
 
@@ -50,42 +49,18 @@ export function useDemoAccounts() {
   return { accounts, loading: demo.isPending };
 }
 
-/** One-click sign-in per demo role. */
-export function DemoAccountList({
-  accounts,
-  busy,
-  onSignIn,
-  className,
-}: {
-  accounts: DemoAccount[];
-  busy: string | null;
-  onSignIn: (email: string) => void;
-  className?: string;
-}) {
+/** One-click sign-in per demo role: the role first, then who and where. */
+export function DemoAccountList({ accounts, busy, onSignIn, field }: { accounts: DemoAccount[]; busy: string | null; onSignIn: (email: string) => void; field?: boolean }) {
   const { t } = useI18n();
   return (
-    <ul className={className ?? "mt-3 grid gap-2"}>
+    <ul className={cn("zw-demos", field && "zw-demos-field")}>
       {accounts.map((a) => (
         <li key={a.email}>
-          <button
-            type="button"
-            data-testid={`demo-${a.demoFeatured}`}
-            onClick={() => onSignIn(a.email)}
-            disabled={busy !== null}
-            className="group flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40 hover:bg-primary-soft/40 disabled:opacity-60"
-          >
-            <Avatar name={a.displayName} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{a.displayName}</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {t(`role.${a.role}` as Key)} · {a.tenantName}
-              </span>
+          <button type="button" data-testid={`demo-${a.demoFeatured}`} onClick={() => onSignIn(a.email)} disabled={busy !== null} aria-busy={busy === a.email}>
+            <b>{t(`role.${a.role}` as Key)}</b>
+            <span>
+              {a.role === "payroll" || a.role === "platform" ? a.displayName.replace(/ \(.*\)$/, "") : `${a.displayName}, ${a.tenantName.split(" ")[0]}`}
             </span>
-            {busy === a.email ? (
-              <Loader2 className="size-4 animate-spin text-primary" />
-            ) : (
-              <ArrowRight className="size-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
-            )}
           </button>
         </li>
       ))}

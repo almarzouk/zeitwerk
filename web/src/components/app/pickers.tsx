@@ -18,11 +18,11 @@ export function MonthPicker({
 }) {
   const { t, locale } = useI18n();
   return (
-    <div className="inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-sm">
+    <div className="inline-flex h-10 items-center gap-0.5 rounded-lg border border-input bg-background px-0.5">
       <Button variant="ghost" size="sm" onClick={() => onChange(shiftMonth(year, month, -1))} aria-label={t("common.prev")}>
         <ChevronLeft />
       </Button>
-      <span className="min-w-36 text-center text-sm font-medium capitalize" aria-live="polite">
+      <span className="min-w-36 text-center text-sm font-semibold capitalize" aria-live="polite">
         {monthName(year, month, locale)}
       </span>
       <Button variant="ghost" size="sm" onClick={() => onChange(shiftMonth(year, month, 1))} aria-label={t("common.next")}>
@@ -35,11 +35,11 @@ export function MonthPicker({
 export function WeekPicker({ start, onChange }: { start: string; onChange: (s: string) => void }) {
   const { t, locale } = useI18n();
   return (
-    <div className="inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-sm">
+    <div className="inline-flex h-10 items-center gap-0.5 rounded-lg border border-input bg-background px-0.5">
       <Button variant="ghost" size="sm" onClick={() => onChange(addDays(start, -7))} aria-label={t("common.prev")}>
         <ChevronLeft />
       </Button>
-      <span className="min-w-44 text-center text-sm font-medium" aria-live="polite">
+      <span className="min-w-44 text-center text-sm font-semibold" aria-live="polite">
         {t("plan.week", { n: isoWeek(start) })} · {fmtDate(start, locale, { year: undefined })}–{fmtDate(addDays(start, 6), locale, { year: undefined })}
       </span>
       <Button variant="ghost" size="sm" onClick={() => onChange(addDays(start, 7))} aria-label={t("common.next")}>

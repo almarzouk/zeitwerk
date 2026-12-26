@@ -4,8 +4,8 @@
   "description": "Arbeitszeiterfassung und Schichtplanung",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f8fa",
-  "theme_color": "#3048c9",
+  "background_color": "#ffffff",
+  "theme_color": "#1f2bd8",
   "lang": "de",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

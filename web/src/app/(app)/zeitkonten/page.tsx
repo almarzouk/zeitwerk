@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -58,10 +57,10 @@ export default function AccountsPage() {
                   header: <span className="sr-only">{t("common.balance")}</span>,
                   mobile: false,
                   cell: (r) => (
-                    <div className="relative mx-auto h-2 w-40 rounded-full bg-muted" aria-hidden>
-                      <div className="absolute inset-y-0 left-1/2 w-px bg-border" />
+                    <div className="relative mx-auto h-3 w-48 bg-[repeating-linear-gradient(90deg,var(--tick)_0_1px,transparent_1px_10%)]" aria-hidden>
+                      <div className="absolute inset-y-0 left-1/2 w-[1.5px] bg-foreground" />
                       <div
-                        className={cn("absolute inset-y-0 rounded-full", r.balanceMinutes >= 0 ? "left-1/2 bg-primary" : "right-1/2 bg-warning")}
+                        className={cn("absolute inset-y-0.5", r.balanceMinutes >= 0 ? "left-1/2 rounded-r-sm bg-primary" : "right-1/2 rounded-l-sm bg-[color-mix(in_srgb,var(--primary)_45%,var(--card))]")}
                         style={{ width: `${(Math.abs(r.balanceMinutes) / max) * 50}%` }}
                       />
                     </div>
@@ -71,7 +70,7 @@ export default function AccountsPage() {
                   key: "b",
                   header: t("common.balance"),
                   align: "right",
-                  cell: (r) => <span className={cn("tabular font-semibold", r.balanceMinutes < 0 ? "text-warning" : "text-foreground")}>{signedHm(r.balanceMinutes)}</span>,
+                  cell: (r) => <span className={cn("tabular font-bold", r.balanceMinutes < 0 && "text-muted-foreground")}>{signedHm(r.balanceMinutes)}</span>,
                 },
                 { key: "u", header: t("acc.untilShort"), cell: (r) => (r.calculatedUntil ? fmtDate(r.calculatedUntil, locale) : "–"), mobile: false },
               ]}

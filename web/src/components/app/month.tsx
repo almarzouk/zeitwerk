@@ -18,7 +18,7 @@ export function MonthTimeline({ closing }: { closing: Schemas["MonthClosing"] })
     <ol className="space-y-3">
       {steps.map((s) => (
         <li key={s.key} className="flex items-start gap-3">
-          {s.done ? <CheckCircle2 className="mt-0.5 size-5 text-success" aria-hidden /> : <Circle className="mt-0.5 size-5 text-muted-foreground/50" aria-hidden />}
+          {s.done ? <CheckCircle2 className="mt-0.5 size-5 text-primary" aria-hidden /> : <Circle className="mt-0.5 size-5 text-muted-foreground/50" aria-hidden />}
           <div>
             <p className={cn("text-sm", s.done ? "font-medium" : "text-muted-foreground")}>{t(s.key)}</p>
             {s.at && <p className="text-xs text-muted-foreground">{fmtDateTime(s.at, locale)}</p>}
@@ -41,11 +41,11 @@ export function MonthTotals({ v }: { v: Schemas["MonthView"] }) {
     ["month.holidayHours", hoursDec(x.holidayMinutes, locale)],
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+    <dl className="space-y-2">
       {rows.map(([k, val]) => (
-        <div key={k}>
-          <dt className="text-xs text-muted-foreground">{t(k)}</dt>
-          <dd className="tabular text-sm font-semibold">{val}</dd>
+        <div key={k} className="flex justify-between gap-4">
+          <dt className="text-sm text-muted-foreground">{t(k)}</dt>
+          <dd className="tabular text-sm font-bold">{val}</dd>
         </div>
       ))}
     </dl>

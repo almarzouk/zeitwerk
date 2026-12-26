@@ -11,7 +11,8 @@ import { ActionButton, FormDialog, NativeSelect, type Field } from "@/components
 import { Q } from "@/components/app/states";
 import { useApi, useMutate } from "@/lib/api/hooks";
 import { ApiError, type Schemas } from "@/lib/api/client";
-import { addDays, fmtDate, fmtTime, hm, isoWeek } from "@/lib/format";
+import { addDays, fmtDay, fmtDate, fmtTime, hm, isoWeek } from "@/lib/format";
+import { Gauge, ShiftLine } from "@/components/instrument/gauge";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -190,6 +191,11 @@ function Editor({ plan }: { plan: Plan }) {
     return m;
   }, [plan.assignments]);
   const issuesFor = (id: string) => plan.issues.filter((i) => i.shiftId === id);
+  const whose = (i: Schemas["PlanIssue"]) => {
+    const s = plan.shifts.find((x) => x.id === i.shiftId);
+    const who = plan.employees.find((e) => e.id === i.employeeId)?.name;
+    return [s && fmtDay(berlinDay(s.startsAt), locale), who].filter(Boolean).join(", ");
+  };
   const fields: Field[] = [
     { name: "templateId", label: t("plan.template"), type: "select", wide: true, options: plan.templates.filter((x) => x.active).map((x) => ({ value: x.id, label: `${x.name} (${x.startTime.slice(0, 5)}–${x.endTime.slice(0, 5)})` })) },
     { name: "startTime", label: t("plan.startsAt"), type: "time", hint: t("plan.timeHint") },
@@ -208,11 +214,13 @@ function Editor({ plan }: { plan: Plan }) {
     <div className="grid gap-5 xl:grid-cols-[1fr_18rem]">
       <div className="min-w-0 space-y-4">
         {plan.issues.length > 0 && (
-          <Section title={<span className="inline-flex items-center gap-2"><AlertTriangle className="size-4 text-warning" aria-hidden />{t("plan.issues")} ({plan.issues.length})</span>}>
-            <ul className="max-h-48 space-y-1.5 overflow-y-auto text-sm">
+          <Section title={<span className="inline-flex items-center gap-2"><i className="size-3 rounded-full bg-lamp" aria-hidden />{t("plan.issues")} ({plan.issues.length})</span>}>
+            <ul className="max-h-48 space-y-1.5 overflow-y-auto text-sm" tabIndex={0} aria-label={t("plan.issues")}>
               {plan.issues.map((i, k) => (
-                <li key={k} className={cn("flex items-start gap-2", i.severity === "violation" ? "text-destructive" : "text-warning")}>
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> <span className="text-foreground">{i.message}</span>
+                <li key={k} className={"flex items-start gap-2"}>
+                  <i className={cn("mt-1.5 size-2 shrink-0 rounded-full", i.severity === "violation" ? "bg-lamp" : "border border-foreground")} aria-hidden /> <span>
+                    <b className="font-bold">{whose(i)}</b> {i.message}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -224,8 +232,8 @@ function Editor({ plan }: { plan: Plan }) {
               const list = plan.shifts.filter((s) => berlinDay(s.startsAt) === d).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
               const weekend = new Date(`${d}T12:00:00Z`).getUTCDay() % 6 === 0;
               return (
-                <li key={d} className={cn("flex flex-col rounded-2xl border bg-card p-2", weekend && "bg-muted/40")}>
-                  <p className="px-1 pb-2 text-xs font-semibold">
+                <li key={d} className={cn("flex flex-col rounded-xl bg-card p-2", weekend && "bg-accent")}>
+                  <p className="px-1 pb-2 pt-1 text-[0.8125rem] font-bold">
                     {new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "en-GB", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}
                   </p>
                   <ul className="flex flex-1 flex-col gap-1.5">
@@ -237,12 +245,12 @@ function Editor({ plan }: { plan: Plan }) {
                           <button
                             type="button"
                             onClick={() => setSel(s)}
-                            className="w-full rounded-xl border-l-4 bg-muted/50 p-2 text-left text-xs transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            style={{ borderLeftColor: s.color || "var(--primary)" }}
+                            className="sh"
                           >
+                            <ShiftLine from={s.startsAt} to={s.endsAt} color={s.color} open={as.length === 0} />
                             <span className="tabular flex items-center justify-between font-semibold">
                               {berlinClock(s.startsAt)}–{berlinClock(s.endsAt)}
-                              {iss.length > 0 && <AlertTriangle className={cn("size-3.5", iss.some((i) => i.severity === "violation") ? "text-destructive" : "text-warning")} aria-label={t("plan.issues")} />}
+                              {iss.length > 0 && <i role="img" className="size-2.5 rounded-full bg-lamp shadow-[0_0_8px_var(--lamp)]" aria-label={t("plan.issues")} />}
                             </span>
                             <span className="block truncate text-muted-foreground">{s.templateCode || s.templateName}</span>
                             {as.map((a) => (
@@ -250,7 +258,7 @@ function Editor({ plan }: { plan: Plan }) {
                                 {a.firstName} {a.lastName.charAt(0)}.
                               </span>
                             ))}
-                            {as.length === 0 && <span className="mt-0.5 block font-medium text-warning">{s.isOpen ? t("plan.openShift") : t("plan.unassigned")}</span>}
+                            {as.length === 0 && <span className="mt-0.5 block font-bold">{s.isOpen ? t("plan.openShift") : t("plan.unassigned")}</span>}
                           </button>
                         </li>
                       );
@@ -268,7 +276,7 @@ function Editor({ plan }: { plan: Plan }) {
         </div>
       </div>
       <Section title={t("plan.hours")} pad={false}>
-        <ul className="divide-y">
+        <ul>
           {plan.employees
             .slice()
             .sort((a, b) => a.name.localeCompare(b.name, "de"))
@@ -282,9 +290,7 @@ function Editor({ plan }: { plan: Plan }) {
                       {hm(e.plannedMinutes)} / {hm(e.weeklyMinutes)}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full", pct > 105 ? "bg-destructive" : pct >= 90 ? "bg-success" : "bg-primary")} style={{ width: `${Math.min(100, pct)}%` }} />
-                  </div>
+                  <Gauge className="mt-1.5" value={pct > 105 ? pct : Math.min(100, pct)} max={100} />
                   {e.absentDays.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{t("plan.absentDays", { n: e.absentDays.length })}</p>}
                 </li>
               );
@@ -338,7 +344,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
                 <ActionButton label={t("plan.reopen")} variant="outline" icon={<Lock />} path={`/shift-plans/${id}/reopen`} invalidate={["/shift-plans"]} success={t("plan.reopened")} />
               ) : (
                 <>
-                  <span className={cn("hidden items-center gap-1.5 text-sm sm:inline-flex", p.issues.length ? "text-warning" : "text-success")}>
+                  <span className={cn("hidden items-center gap-1.5 text-sm sm:inline-flex", "font-semibold")}>
                     {p.issues.length ? <AlertTriangle className="size-4" aria-hidden /> : <ShieldCheck className="size-4" aria-hidden />}
                     {p.issues.length ? t("plan.issuesN", { n: p.issues.length }) : t("plan.noIssues")}
                   </span>
@@ -350,7 +356,7 @@ export default function PlanPage({ params }: { params: Promise<{ id: string }> }
         }
       />
       {p?.plan.status === "published" && (
-        <p className="mb-4 flex items-center gap-2 rounded-xl bg-success-soft px-4 py-2.5 text-sm text-success">
+        <p className="mb-4 flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium">
           <CheckCircle2 className="size-4" aria-hidden /> {t("plan.publishedNote")}
         </p>
       )}

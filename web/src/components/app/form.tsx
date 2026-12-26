@@ -45,7 +45,7 @@ export function NativeSelect({ className, ...props }: React.ComponentProps<"sele
   return (
     <select
       className={cn(
-        "h-10 w-full rounded-xl border border-input bg-card px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+        "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-50",
         className,
       )}
       {...props}
@@ -133,7 +133,7 @@ export function FieldControl({
       break;
     case "color":
       control = (
-        <Input {...common} type="color" className="h-10 w-20 p-1" value={String(value ?? "#3048c9")} onChange={(e) => onChange(e.target.value)} />
+        <Input {...common} type="color" className="h-10 w-20 p-1" value={String(value ?? "#1f2bd8")} onChange={(e) => onChange(e.target.value)} />
       );
       break;
     default:

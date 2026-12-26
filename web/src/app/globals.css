@@ -1,78 +1,99 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./viz.css";
+@import "./instrument.css";
+@import "./landing.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ZeitWerk design tokens: cool paper white, ink blue, warm amber for time. */
+/* ZeitWerk is an instrument: an ultramarine field, a white dial, fine tick marks.
+   Vermilion belongs to the hand (time and the active page), yellow to the lamp
+   that lights up when a working-time rule is broken. */
 :root {
-  --background: #f7f8fa;
-  --foreground: #161a23;
-  --card: #ffffff;
-  --card-foreground: #161a23;
+  --background: #ffffff;
+  --foreground: #0c0f3a;
+  --card: #f3f5ff;
+  --card-foreground: #0c0f3a;
   --popover: #ffffff;
-  --popover-foreground: #161a23;
-  --primary: #3048c9;
+  --popover-foreground: #0c0f3a;
+  --primary: #1f2bd8;
   --primary-foreground: #ffffff;
-  --primary-soft: #eaeefc;
-  --secondary: #f1f3f7;
-  --secondary-foreground: #161a23;
-  --muted: #f1f3f7;
-  --muted-foreground: #565d6d;
-  --accent: #eef1f6;
-  --accent-foreground: #161a23;
-  --destructive: #c62828;
+  --primary-soft: #e3e7ff;
+  --secondary: #e9ecfd;
+  --secondary-foreground: #0c0f3a;
+  --muted: #e9ecfd;
+  --muted-foreground: #555b88;
+  --accent: #e6eafe;
+  --accent-foreground: #0c0f3a;
+  --destructive: #c4200a;
   --destructive-foreground: #ffffff;
-  --destructive-soft: #fdecec;
-  --warning: #9a5b00;
-  --warning-soft: #fff3dc;
-  --success: #17794a;
-  --success-soft: #e5f5ec;
-  --info: #1f5fbf;
-  --info-soft: #e6effb;
-  --amber: #f0a020;
-  --border: #e3e6ec;
-  --input: #d9dde5;
-  --ring: #3048c9;
+  --destructive-soft: #ffe6e1;
+  --warning: #6f5000;
+  --warning-soft: #fff0b8;
+  --success: #0b6650;
+  --success-soft: #d9f3ea;
+  --info: #0b5fa8;
+  --info-soft: #dceefb;
+  --amber: #ffd21f;
+  --border: #dde2fb;
+  --input: #8189c4;
+  --ring: #0c0f3a;
   --radius: 0.625rem;
-  --sidebar: #11162a;
-  --sidebar-foreground: #c9cfe0;
-  --sidebar-muted: #8a93ab;
-  --sidebar-active: #1f2a4d;
+  --sidebar: #1f2bd8;
+  --sidebar-foreground: #dfe3ff;
+  --sidebar-muted: #c9cffb;
+  --sidebar-active: #1821a8;
+
+  /* the instrument */
+  --field: #1f2bd8;
+  --field-deep: #161fa8;
+  --field-ink: #ffffff;
+  --field-soft: #c9cffb;
+  --field-line: rgb(255 255 255 / 0.28);
+  --face: #ffffff;
+  --face-ink: #0c0f3a;
+  --hand: #ff3d1f;
+  --hand-field: #ff6a45;
+  --lamp: #ffd21f;
+  --lamp-ink: #0c0f3a;
+  --tick: #a3abe6;
 }
 
 .dark {
-  --background: #0e1220;
-  --foreground: #e8ebf3;
-  --card: #151a2b;
-  --card-foreground: #e8ebf3;
-  --popover: #151a2b;
-  --popover-foreground: #e8ebf3;
-  --primary: #7d90f5;
-  --primary-foreground: #0e1220;
-  --primary-soft: #1e2745;
-  --secondary: #1c2236;
-  --secondary-foreground: #e8ebf3;
-  --muted: #1c2236;
-  --muted-foreground: #a2aac0;
-  --accent: #222943;
-  --accent-foreground: #e8ebf3;
-  --destructive: #f26d6d;
-  --destructive-foreground: #0e1220;
-  --destructive-soft: #3a1c22;
-  --warning: #f2b450;
-  --warning-soft: #3a2c14;
-  --success: #4cc98a;
-  --success-soft: #15332a;
-  --info: #6ea5f5;
-  --info-soft: #172640;
-  --amber: #f2b450;
-  --border: #262d45;
-  --input: #2e3652;
-  --ring: #7d90f5;
-  --sidebar: #0a0e1a;
-  --sidebar-foreground: #c9cfe0;
-  --sidebar-muted: #8a93ab;
-  --sidebar-active: #1a2240;
+  --background: #080a26;
+  --foreground: #eceeff;
+  --card: #10133a;
+  --card-foreground: #eceeff;
+  --popover: #14184a;
+  --popover-foreground: #eceeff;
+  --primary: #98a3ff;
+  --primary-foreground: #080a26;
+  --primary-soft: #20277a;
+  --secondary: #191d4e;
+  --secondary-foreground: #eceeff;
+  --muted: #191d4e;
+  --muted-foreground: #a9b0de;
+  --accent: #1d2260;
+  --accent-foreground: #eceeff;
+  --destructive: #ff8b77;
+  --destructive-foreground: #080a26;
+  --destructive-soft: #3d1423;
+  --warning: #ffd866;
+  --warning-soft: #3a3110;
+  --success: #5fd9b4;
+  --success-soft: #0f3a35;
+  --info: #7cc4ff;
+  --info-soft: #10305a;
+  --border: #242a62;
+  --input: #5a62a8;
+  --ring: #ffffff;
+  --sidebar: #1a24b8;
+  --sidebar-active: #131a86;
+
+  --field: #1a24b8;
+  --field-deep: #121a8c;
+  --hand: #ff5f3c;
+  --tick: #4b54a8;
 }
 
 @theme inline {
@@ -108,17 +129,25 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-active: var(--sidebar-active);
+  --color-field: var(--field);
+  --color-field-deep: var(--field-deep);
+  --color-field-soft: var(--field-soft);
+  --color-hand: var(--hand);
+  --color-lamp: var(--lamp);
+  --color-lamp-ink: var(--lamp-ink);
+  --color-tick: var(--tick);
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Red Hat Display Variable", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 14px);
 
-  --shadow-card: 0 1px 2px rgb(17 22 42 / 0.04), 0 4px 14px rgb(17 22 42 / 0.05);
-  --shadow-pop: 0 4px 12px rgb(17 22 42 / 0.08), 0 12px 32px rgb(17 22 42 / 0.12);
+  --shadow-card: 0 0 #0000;
+  --shadow-pop: 0 0 0 1px rgb(12 15 58 / 0.06), 0 18px 50px -12px rgb(12 15 58 / 0.32);
 }
 
 @layer base {
@@ -132,19 +161,36 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    font-weight: 450;
+    letter-spacing: 0.003em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button,
+  [role="button"],
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
   }
   ::selection {
-    background-color: var(--primary-soft);
-    color: var(--foreground);
+    background-color: var(--lamp);
+    color: var(--lamp-ink);
   }
   button:focus-visible,
   a:focus-visible,
   [role="button"]:focus-visible,
   [role="tab"]:focus-visible,
+  [role="slider"]:focus-visible,
+  [tabindex="0"]:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
@@ -159,7 +205,7 @@
   }
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--tick) transparent;
   }
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);

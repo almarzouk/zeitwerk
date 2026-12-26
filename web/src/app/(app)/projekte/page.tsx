@@ -2,11 +2,11 @@
 
 import { CrudPage } from "@/components/app/crud";
 import { StatusBadge } from "@/components/app/page";
+import { Gauge } from "@/components/instrument/gauge";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
 import { hm, money } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { ForbiddenState } from "@/components/app/states";
 import { useSession } from "@/lib/session";
 import { projectFields, projectToForm, projectTransform } from "@/components/app/project-form";
@@ -44,9 +44,7 @@ export default function ProjectsPage() {
           cell: (r) =>
             r.budgetMinutes ? (
               <span className="flex items-center gap-2">
-                <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                  <span className={cn("block h-full", r.bookedMinutes > r.budgetMinutes ? "bg-destructive" : "bg-primary")} style={{ width: `${Math.min(100, (r.bookedMinutes / r.budgetMinutes) * 100)}%` }} />
-                </span>
+                <Gauge className="w-28" value={r.bookedMinutes} max={r.budgetMinutes} />
                 <span className="tabular text-xs text-muted-foreground">
                   {hm(r.bookedMinutes)} / {hm(r.budgetMinutes)}
                 </span>

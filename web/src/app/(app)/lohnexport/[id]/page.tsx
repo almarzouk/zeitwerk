@@ -2,7 +2,7 @@
 
 import { use, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, Search, ShieldCheck } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader, Section, Stat } from "@/components/app/page";
@@ -49,11 +49,11 @@ export default function PayrollDetailPage({ params }: { params: Promise<{ id: st
           const totals = codes.map((c) => d.lines.filter((l) => l.wageTypeCode === c).reduce((x, l) => x + l.quantityHours, 0));
           return (
             <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rd-row">
                 <Stat label={t("pay.employees")} value={String(d.export.employeeCount)} />
                 <Stat label={t("pay.lines")} value={String(d.export.lineCount)} />
                 <Stat label={t("pay.downloads")} value={String(d.export.downloadedCount)} />
-                <Stat label={t("pay.checksum")} value={<code className="text-sm">{d.export.sha256.slice(0, 10)}…</code>} icon={ShieldCheck} />
+                <Stat label={t("pay.checksum")} value={<code className="text-lg font-semibold tracking-normal">{d.export.sha256.slice(0, 10)}…</code>} />
               </div>
               <Section
                 title={t("pay.lines")}
@@ -69,7 +69,7 @@ export default function PayrollDetailPage({ params }: { params: Promise<{ id: st
                   <table className="w-full min-w-[48rem] text-sm">
                     <caption className="sr-only">{t("pay.lines")}</caption>
                     <thead>
-                      <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
+                      <tr className="border-b border-foreground text-[0.8125rem] text-muted-foreground">
                         <th scope="col" className="px-4 py-2.5 text-left font-semibold">
                           {t("common.employee")}
                         </th>
@@ -83,7 +83,7 @@ export default function PayrollDetailPage({ params }: { params: Promise<{ id: st
                     </thead>
                     <tbody>
                       {list.map((p) => (
-                        <tr key={p.no} className="border-b last:border-0 hover:bg-muted/30">
+                        <tr key={p.no} className="border-b last:border-0 hover:bg-accent">
                           <th scope="row" className="px-4 py-2 text-left font-medium">
                             {p.name} <span className="ml-1 text-xs font-normal text-muted-foreground">{p.no}</span>
                           </th>
@@ -96,7 +96,7 @@ export default function PayrollDetailPage({ params }: { params: Promise<{ id: st
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t-2 bg-muted/40 font-semibold">
+                      <tr className="border-t-2 border-foreground font-bold">
                         <th scope="row" className="px-4 py-2.5 text-left">
                           {t("common.total")}
                         </th>

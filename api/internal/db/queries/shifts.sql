@@ -95,6 +95,14 @@ FROM shift_assignments a JOIN shifts s ON s.id = a.shift_id JOIN shift_plans p O
 WHERE a.employee_id = ANY(sqlc.arg(ids)::uuid[]) AND s.starts_at < sqlc.arg(until)::timestamptz AND s.ends_at > sqlc.arg(since)::timestamptz
 ORDER BY a.employee_id, s.starts_at;
 
+-- name: ListPlannedShifts :many
+-- Assigned shifts with plan status and template, for the week picture.
+SELECT s.id, s.plan_id, s.starts_at, s.ends_at, s.break_minutes, a.employee_id, p.status AS plan_status, coalesce(t.name, '')::text AS template_name
+FROM shift_assignments a JOIN shifts s ON s.id = a.shift_id JOIN shift_plans p ON p.id = s.plan_id
+LEFT JOIN shift_templates t ON t.id = s.template_id
+WHERE a.employee_id = ANY(sqlc.arg(ids)::uuid[]) AND s.starts_at < sqlc.arg(until)::timestamptz AND s.ends_at > sqlc.arg(since)::timestamptz
+ORDER BY a.employee_id, s.starts_at;
+
 -- name: ListMyShifts :many
 SELECT s.id, s.starts_at, s.ends_at, s.break_minutes, s.note, a.id AS assignment_id, p.location_id, l.name AS location_name,
   coalesce(t.name, '')::text AS template_name, coalesce(t.color, '#64748b')::text AS color

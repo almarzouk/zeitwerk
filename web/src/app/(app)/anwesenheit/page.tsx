@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Radio } from "lucide-react";
 import { PageHeader, Stat } from "@/components/app/page";
 import { NativeSelect } from "@/components/app/form";
 import { EmptyState, Q } from "@/components/app/states";
@@ -26,8 +25,8 @@ export default function PresencePage() {
         title={
           <span className="inline-flex items-center gap-3">
             {t("presence.title")}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">
-              <Radio className="size-3.5 animate-pulse" aria-hidden /> {t("presence.live")}
+            <span className="inline-flex items-center gap-2 rounded-md bg-accent px-2.5 py-1 text-sm font-semibold tracking-normal">
+              <i className="size-2 rounded-full bg-hand" aria-hidden /> {t("presence.live")}
             </span>
           </span>
         }
@@ -51,10 +50,10 @@ export default function PresencePage() {
           const out = all.filter((r) => !r.entryId);
           return (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Stat label={t("dash.present")} value={String(rows.length)} tone="success" />
+              <div className="rd-row">
+                <Stat label={t("dash.present")} value={String(rows.length)}  tone="primary" />
                 <Stat label={t("presence.working")} value={String(rows.filter((r) => !r.breakSince).length)} />
-                <Stat label={t("presence.breaks")} value={String(rows.filter((r) => r.breakSince).length)} tone="warning" />
+                <Stat label={t("presence.breaks")} value={String(rows.filter((r) => r.breakSince).length)} />
                 <Stat label={t("presence.notIn")} value={String(out.length)} />
               </div>
               {rows.length === 0 ? (
@@ -68,12 +67,12 @@ export default function PresencePage() {
               )}
               {out.length > 0 && (
                 <section>
-                  <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
+                  <h2 className="mb-3 text-lg font-bold tracking-tight">
                     {t("presence.notIn")} ({out.length})
                   </h2>
-                  <ul className="flex flex-wrap gap-1.5">
+                  <ul className="columns-2 gap-6 text-sm sm:columns-3 xl:columns-5">
                     {out.map((p) => (
-                      <li key={p.employeeId} className="rounded-full border bg-card px-2.5 py-1 text-xs text-muted-foreground">
+                      <li key={p.employeeId} className="truncate py-1 text-muted-foreground">
                         {p.firstName} {p.lastName}
                       </li>
                     ))}

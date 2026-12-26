@@ -14,7 +14,7 @@ function SheetOverlay({ className, ...props }: React.ComponentProps<typeof Dialo
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-[#0c0f3a]/55 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         className,
       )}
       {...props}
@@ -34,16 +34,16 @@ function SheetContent({
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-y-0 z-50 flex h-full w-full flex-col bg-card shadow-[var(--shadow-pop)] data-[state=open]:animate-in data-[state=closed]:animate-out",
+          "fixed inset-y-0 z-50 flex h-full w-full flex-col bg-popover shadow-[var(--shadow-pop)] data-[state=open]:animate-in data-[state=closed]:animate-out",
           side === "left"
-            ? "left-0 max-w-lg border-r border-border p-6 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
-            : "right-0 max-w-lg border-l border-border p-6 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+            ? "left-0 max-w-lg p-6 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
+            : "right-0 max-w-lg p-6 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none">
+        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted">
           <X className="size-4" />
           <span className="sr-only">Schließen</span>
         </DialogPrimitive.Close>

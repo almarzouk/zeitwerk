@@ -133,7 +133,7 @@ func (q *Queries) PlatformCounts(ctx context.Context) (PlatformCountsRow, error)
 const platformEntriesPerDay = `-- name: PlatformEntriesPerDay :many
 SELECT (started_at AT TIME ZONE 'Europe/Berlin')::date AS day, count(*)::int AS entries
 FROM time_entries
-WHERE started_at > now() - interval '14 days'
+WHERE started_at > now() - make_interval(days => $1::int)
 GROUP BY 1 ORDER BY 1
 `
 
@@ -142,8 +142,8 @@ type PlatformEntriesPerDayRow struct {
 	Entries int32      `json:"entries"`
 }
 
-func (q *Queries) PlatformEntriesPerDay(ctx context.Context) ([]PlatformEntriesPerDayRow, error) {
-	rows, err := q.db.Query(ctx, platformEntriesPerDay)
+func (q *Queries) PlatformEntriesPerDay(ctx context.Context, days int32) ([]PlatformEntriesPerDayRow, error) {
+	rows, err := q.db.Query(ctx, platformEntriesPerDay, days)
 	if err != nil {
 		return nil, err
 	}

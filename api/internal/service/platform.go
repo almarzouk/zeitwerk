@@ -75,8 +75,8 @@ func (s *Service) PlatformTenants(ctx context.Context, a Actor) ([]PlatformTenan
 	return out, err
 }
 
-// PlatformStats returns counts across all companies.
-func (s *Service) PlatformStats(ctx context.Context, a Actor, version string) (PlatformStats, error) {
+// PlatformStats returns counts across all companies and the entries of the last days.
+func (s *Service) PlatformStats(ctx context.Context, a Actor, version string, lastDays int) (PlatformStats, error) {
 	if err := a.requirePlatform(); err != nil {
 		return PlatformStats{}, err
 	}
@@ -93,7 +93,7 @@ func (s *Service) PlatformStats(ctx context.Context, a Actor, version string) (P
 		for _, t := range ts {
 			st.Plans[t.Plan]++
 		}
-		days, err := q.PlatformEntriesPerDay(ctx)
+		days, err := q.PlatformEntriesPerDay(ctx, int32(lastDays)) //nolint:gosec // bounded by the route
 		for _, d := range days {
 			st.PerDay = append(st.PerDay, PlatformDay{Day: d.Day.Format(time.DateOnly), Entries: d.Entries})
 		}

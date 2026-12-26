@@ -48,7 +48,7 @@ function Master({ d }: { d: Detail }) {
       <Section>
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {rows.map(([k, v]) => (
-            <div key={k} className="border-b pb-2">
+            <div key={k}>
               <dt className="text-xs text-muted-foreground">{t(k)}</dt>
               <dd className="text-sm font-medium">{v || "–"}</dd>
             </div>
@@ -191,11 +191,11 @@ function Times({ id }: { id: string }) {
       <Q q={q}>
         {(v) => (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rd-row">
               <Stat label={t("common.actual")} value={hm(v.totals.actualMinutes)} tone="primary" />
               <Stat label={t("common.target")} value={hm(v.totals.targetMinutes)} />
               <Stat label={t("times.delta")} value={signedHm(v.totals.deltaMinutes)} tone={v.totals.deltaMinutes >= 0 ? "success" : "warning"} />
-              <Stat label={t("month.violations")} value={v.totals.violations} tone={v.totals.violations ? "danger" : "default"} />
+              <Stat label={t("month.violations")} value={v.totals.violations} tone={v.totals.violations ? "warning" : "default"} />
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
               <DayRows days={v.days} correctionLinks={false} />
@@ -451,23 +451,23 @@ function EmployeeView({ id }: { id: string }) {
       <Q q={q}>
         {(d) => (
           <>
-            <div className="mb-5 flex flex-wrap gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1">
+            <div className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
                 <UserRound className="size-3.5" aria-hidden /> {d.userEmail ? `${t("emp.login")}: ${t(`role.${d.role}` as Key)}` : t("emp.noLogin")}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1">
+              <span className="inline-flex items-center gap-1.5">
                 <KeyRound className="size-3.5" aria-hidden /> {d.hasPin ? t("emp.hasPin") : t("emp.noPin")}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1">
+              <span className="inline-flex items-center gap-1.5">
                 <FileSignature className="size-3.5" aria-hidden /> {t("emp.entry")}: {fmtDate(d.employee.entryDate, locale)}
               </span>
               {d.employee.exitDate && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-warning">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
                   <StopCircle className="size-3.5" aria-hidden /> {t("emp.exit")}: {fmtDate(d.employee.exitDate, locale)}
                 </span>
               )}
               {d.qualifications.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-info-soft px-2.5 py-1 text-info">
+                <span className="inline-flex items-center gap-1.5">
                   <BadgeCheck className="size-3.5" aria-hidden /> {d.qualifications.map((q) => q.name).join(", ")}
                 </span>
               )}

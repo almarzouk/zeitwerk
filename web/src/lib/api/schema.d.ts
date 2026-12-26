@@ -1787,6 +1787,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Soll, Ist und Abwesenheit je Tag
+         * @description Rollen: team_lead, hr
+         */
+        get: operations["getReportsDaily"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/minimum-wage": {
         parameters: {
             query?: never;
@@ -1839,6 +1859,26 @@ export interface paths {
          * @description Rollen: team_lead, hr
          */
         get: operations["getReportsViolations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Arbeit und Ruhezeiten einer Woche je Mitarbeiter
+         * @description Rollen: team_lead, hr
+         */
+        get: operations["getReportsWeek"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2978,6 +3018,19 @@ export interface components {
             contact: string;
             email: string;
             name: string;
+        };
+        DailyRow: {
+            actualMinutes: number;
+            /** Format: date */
+            day: string;
+            heads: number;
+            holiday: string;
+            otherDays: number;
+            sickDays: number;
+            targetMinutes: number;
+            vacationDays: number;
+            violations: number;
+            workedMinutes: number;
         };
         Dashboard: {
             counts: components["schemas"]["DashboardCountsRow"] | null;
@@ -4814,6 +4867,65 @@ export interface components {
             code: string;
             kind: string;
             name: string;
+        };
+        WeekAbsence: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            typeCode: string;
+        };
+        WeekBlock: {
+            breakMinutes: number;
+            breaks: components["schemas"]["WeekSpan"][];
+            draft: boolean;
+            /** Format: date-time */
+            endsAt: string;
+            kind: string;
+            label: string;
+            open: boolean;
+            /** Format: uuid */
+            planId: string | null;
+            /** Format: date-time */
+            startsAt: string;
+        };
+        WeekPerson: {
+            absences: components["schemas"]["WeekAbsence"][];
+            blocks: components["schemas"]["WeekBlock"][];
+            /** Format: uuid */
+            employeeId: string;
+            jobTitle: string;
+            name: string;
+            rests: components["schemas"]["WeekRest"][];
+            /** Format: uuid */
+            teamId: string | null;
+            teamName: string;
+            totalMinutes: number;
+        };
+        WeekReport: {
+            /** Format: date */
+            from: string;
+            holidays: {
+                [key: string]: string;
+            };
+            minRestMinutes: number;
+            people: components["schemas"]["WeekPerson"][];
+            /** Format: date */
+            to: string;
+        };
+        WeekRest: {
+            /** Format: date-time */
+            endsAt: string;
+            minutes: number;
+            short: boolean;
+            /** Format: date-time */
+            startsAt: string;
+        };
+        WeekSpan: {
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            startsAt: string;
         };
         WorkTimeModel: {
             carryOver: boolean;
@@ -10142,7 +10254,9 @@ export interface operations {
     };
     getPlatformStats: {
         parameters: {
-            query?: never;
+            query?: {
+                days?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11099,6 +11213,58 @@ export interface operations {
             };
         };
     };
+    getReportsDaily: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                teamId?: string;
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyRow"][];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Keine Berechtigung oder Demo schreibgeschützt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fehler (RFC 9457) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getReportsMinimumWage: {
         parameters: {
             query?: {
@@ -11218,6 +11384,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ViolationReport"];
+                };
+            };
+            /** @description Nicht angemeldet */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Keine Berechtigung oder Demo schreibgeschützt */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fehler (RFC 9457) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReportsWeek: {
+        parameters: {
+            query?: {
+                from?: string;
+                teamId?: string;
+                locationId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekReport"];
                 };
             };
             /** @description Nicht angemeldet */

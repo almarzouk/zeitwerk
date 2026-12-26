@@ -55,11 +55,11 @@ export default function PlansPage() {
                 <li key={p.id}>
                   <Link
                     href={`/schichtplanung/${p.id}`}
-                    className={`group flex h-full flex-col rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)] transition hover:border-primary/40 ${p.weekStart === thisWeek ? "ring-2 ring-primary/30" : ""}`}
+                    className={`group flex h-full flex-col rounded-xl p-5 transition-colors ${p.weekStart === thisWeek ? "on-field bg-field text-white" : "bg-card hover:bg-accent"}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="text-lg font-semibold tracking-tight">{t("plan.week", { n: isoWeek(p.weekStart) })}</p>
+                        <p className="text-2xl font-extrabold tracking-[-0.035em]">{t("plan.week", { n: isoWeek(p.weekStart) })}</p>
                         <p className="tabular text-sm text-muted-foreground">
                           {fmtDate(p.weekStart, locale)} – {fmtDate(addDays(p.weekStart, 6), locale)}
                         </p>
@@ -74,7 +74,7 @@ export default function PlansPage() {
                         <CalendarRange className="size-4 text-muted-foreground" aria-hidden /> {t("plan.shiftsN", { n: p.shiftCount })}
                       </span>
                       {p.openCount > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-warning">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
                           <CircleAlert className="size-4" aria-hidden /> {t("plan.openN", { n: p.openCount })}
                         </span>
                       )}

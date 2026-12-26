@@ -9,7 +9,7 @@ import { ActionButton } from "@/components/app/form";
 import { EmptyState, Q } from "@/components/app/states";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
-import { fmtDate, fmtDateTime, fmtLongDay, fmtTime, hm, num } from "@/lib/format";
+import { addDays, fmtDate, fmtDateTime, fmtLongDay, fmtTime, hm, num } from "@/lib/format";
 import { useI18n, type Key } from "@/lib/i18n";
 
 function Decide({ base, invalidate }: { base: string; invalidate: string[] }) {
@@ -26,14 +26,34 @@ const inv = ["/absences", "/corrections", "/swaps", "/dashboard", "/time", "/ent
 
 function Card({ name, children, actions }: { name: string; children: React.ReactNode; actions: React.ReactNode }) {
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 rounded-xl bg-card p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
       <Avatar name={name} />
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{name}</p>
+        <p className="font-bold tracking-tight">{name}</p>
         {children}
       </div>
       {actions}
     </li>
+  );
+}
+
+/** The asked days one by one, weekends lighter, so that the length is visible at a glance. */
+function DayStrip({ from, to, color }: { from: string; to: string; color: string }) {
+  const { locale } = useI18n();
+  const days: string[] = [];
+  for (let d = from; d <= to && days.length < 32; d = addDays(d, 1)) days.push(d);
+  if (days.length > 31) return null;
+  return (
+    <span className="ds" aria-hidden>
+      {days.map((d) => {
+        const wd = new Date(`${d}T12:00:00Z`).getUTCDay();
+        return (
+          <i key={d} className={wd === 0 || wd === 6 ? "ds-free" : undefined} style={{ "--c": color } as React.CSSProperties}>
+            {new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "de-DE", { weekday: "narrow", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}
+          </i>
+        );
+      })}
+    </span>
   );
 }
 
@@ -57,7 +77,8 @@ function Absences() {
                 </span>
                 <span className="text-muted-foreground">({num(a.days, locale, a.days % 1 ? 1 : 0)} {t("common.days")})</span>
               </p>
-              {a.note && <p className="mt-1 text-sm text-muted-foreground">„{a.note}“</p>}
+              <DayStrip from={a.startDate} to={a.endDate} color={a.color} />
+              {a.note && <p className="mt-1.5 text-sm text-muted-foreground">„{a.note}“</p>}
               <p className="mt-1 text-xs text-muted-foreground">{fmtDateTime(a.createdAt, locale)}</p>
             </Card>
           ))}

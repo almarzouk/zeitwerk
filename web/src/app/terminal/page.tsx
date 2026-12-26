@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, Coffee, Delete, Loader2, LogIn, LogOut, Play, Power, Tablet, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Coffee, Delete, Loader2, LogIn, LogOut, Play, Power, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/shell";
+import { Dial } from "@/components/instrument/dial";
 import type { Schemas } from "@/lib/api/client";
+import { minuteOf } from "@/lib/clock";
 import { useI18n, type Key } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -30,21 +32,23 @@ async function call<T>(key: string, path: string, body?: unknown): Promise<T> {
 }
 
 function Clock() {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  if (!now) return <div className="h-24" />;
+  if (!now) return <div className="aspect-square" />;
   const l = locale === "de" ? "de-DE" : "en-GB";
+  const time = now.toLocaleTimeString(l, { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+  const second = now.getSeconds() || 60;
   return (
-    <div className="text-center">
-      <p className="tabular text-6xl font-semibold tracking-tight text-white sm:text-7xl">
-        {now.toLocaleTimeString(l, { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-      </p>
-      <p className="mt-1 text-sidebar-muted">{now.toLocaleDateString(l, { timeZone: "Europe/Berlin", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+    <div className="kio-clock">
+      <Dial minute={minuteOf(now.getTime())} label={t("login.dial")} valueText={time} arcs={[{ from: 0, to: second * 24, kind: "worked" }]}>
+        <b className="dial-count">{time}</b>
+      </Dial>
+      <p className="mt-5 text-lg font-semibold">{now.toLocaleDateString(l, { timeZone: "Europe/Berlin", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
     </div>
   );
 }
@@ -67,11 +71,8 @@ function Setup({ onConnect }: { onConnect: (key: string) => void }) {
     }
   };
   return (
-    <div className="mx-auto w-full max-w-md rounded-3xl bg-card p-6 text-card-foreground shadow-2xl sm:p-8">
-      <span className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary">
-        <Tablet className="size-6" aria-hidden />
-      </span>
-      <h1 className="mt-4 text-xl font-semibold">{t("term.kiosk.setupTitle")}</h1>
+    <div className="kio-card mx-auto w-full max-w-md">
+      <h1 className="text-3xl font-extrabold tracking-[-0.035em]">{t("term.kiosk.setupTitle")}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{t("term.kiosk.setupHint")}</p>
       <form
         className="mt-6 space-y-3"
@@ -101,9 +102,9 @@ function Setup({ onConnect }: { onConnect: (key: string) => void }) {
 }
 
 const KINDS: { kind: string; icon: typeof LogIn; label: Key; tone: string }[] = [
-  { kind: "toggle", icon: LogIn, label: "term.kiosk.kind.toggle", tone: "bg-primary text-primary-foreground hover:bg-primary/90" },
-  { kind: "break_start", icon: Coffee, label: "term.kiosk.kind.break_start", tone: "bg-amber text-[#2a1a00] hover:bg-amber/90" },
-  { kind: "break_end", icon: Play, label: "term.kiosk.kind.break_end", tone: "bg-success text-white hover:bg-success/90" },
+  { kind: "toggle", icon: LogIn, label: "term.kiosk.kind.toggle", tone: "bg-primary text-primary-foreground" },
+  { kind: "break_start", icon: Coffee, label: "term.kiosk.kind.break_start", tone: "bg-foreground text-background" },
+  { kind: "break_end", icon: Play, label: "term.kiosk.kind.break_end", tone: "bg-foreground text-background" },
 ];
 
 function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: () => void }) {
@@ -150,29 +151,29 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
   const time = result ? new Date(result.at).toLocaleTimeString(locale === "de" ? "de-DE" : "en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }) : "";
   const doneKey = result ? (`term.kiosk.done.${result.kind}` as Key) : null;
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6 lg:grid-cols-[1fr_24rem] lg:items-center">
-      <div className="space-y-6 text-center lg:text-left">
+    <div className="mx-auto grid w-full max-w-6xl gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center">
+      <div className="space-y-5 text-center">
         <Clock />
-        <div className="text-sidebar-muted">
-          <p className="text-lg font-medium text-white">{ctx.tenantName}</p>
+        <div className="text-field-soft">
+          <p className="text-lg font-bold text-white">{ctx.tenantName}</p>
           <p>
             {ctx.locationName} · {ctx.name}
           </p>
         </div>
         {ctx.demo && (
-          <p className="mx-auto max-w-md rounded-2xl bg-amber/15 px-4 py-3 text-sm text-amber lg:mx-0">
-            {t("term.kiosk.demoNote")} <span className="mt-1 block font-mono text-xs text-white/80">{t("term.kiosk.demoSample")}</span>
+          <p className="mx-auto max-w-md rounded-xl bg-field-deep px-4 py-3 text-sm text-white">
+            {t("term.kiosk.demoNote")} <span className="mt-0.5 block font-bold">{t("term.kiosk.demoSample")}</span>
           </p>
         )}
       </div>
-      <div className="rounded-3xl bg-card p-5 text-card-foreground shadow-2xl sm:p-6" aria-live="polite">
+      <div className="kio-card" aria-live="polite">
         {result ? (
           <div className="flex min-h-[26rem] flex-col items-center justify-center text-center" data-testid="stamp-result">
-            <CheckCircle2 className="size-20 text-success" aria-hidden />
-            <p className="mt-4 text-2xl font-semibold">{t("term.kiosk.hello", { name: result.employeeName.split(" ")[0] })}</p>
+            <CheckCircle2 className="size-20 text-primary" aria-hidden />
+            <p className="mt-4 text-3xl font-extrabold tracking-[-0.03em]">{t("term.kiosk.hello", { name: result.employeeName.split(" ")[0] })}</p>
             <p className="mt-2 text-lg">{doneKey ? t(doneKey, { time }) : time}</p>
             {result.findings.length > 0 && (
-              <ul className="mt-4 space-y-1 text-sm text-warning">
+              <ul className="mt-4 space-y-1.5 text-sm font-semibold [&_li]:rounded-md [&_li]:bg-lamp [&_li]:px-3 [&_li]:py-1 [&_li]:text-lamp-ink">
                 {result.findings.map((f) => (
                   <li key={f}>{t(`rule.${f}` as Key)}</li>
                 ))}
@@ -190,10 +191,10 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
                   key={f}
                   type="button"
                   onClick={() => setField(f)}
-                  className={cn("rounded-2xl border-2 px-3 py-2 text-left transition", field === f ? "border-primary bg-primary-soft/50" : "border-transparent bg-muted")}
+                  className={cn("rounded-xl border-2 px-3.5 py-2 text-left transition", field === f ? "border-hand bg-background" : "border-transparent bg-card")}
                 >
                   <span className="block text-xs text-muted-foreground">{f === "no" ? t("term.kiosk.personnelNo") : t("term.kiosk.pin")}</span>
-                  <span className="tabular block h-8 text-2xl font-semibold tracking-widest" data-testid={`kiosk-${f}`}>
+                  <span className="tabular block h-8 text-2xl font-extrabold tracking-widest" data-testid={`kiosk-${f}`}>
                     {f === "no" ? no : "•".repeat(pin.length)}
                   </span>
                 </button>
@@ -210,17 +211,17 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
             )}
             <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("term.kiosk.keypad")}>
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-                <button key={d} type="button" onClick={() => press(d)} className="tabular h-14 rounded-2xl bg-muted text-2xl font-semibold transition hover:bg-accent active:scale-95">
+                <button key={d} type="button" onClick={() => press(d)} className="kio-key tabular">
                   {d}
                 </button>
               ))}
-              <button type="button" onClick={() => (field === "no" ? setNo("") : setPin(""))} className="h-14 rounded-2xl text-sm text-muted-foreground hover:bg-accent">
+              <button type="button" onClick={() => (field === "no" ? setNo("") : setPin(""))} className="h-14 rounded-xl text-sm font-medium text-muted-foreground hover:bg-accent">
                 {t("term.kiosk.clear")}
               </button>
-              <button type="button" onClick={() => press("0")} className="tabular h-14 rounded-2xl bg-muted text-2xl font-semibold transition hover:bg-accent active:scale-95">
+              <button type="button" onClick={() => press("0")} className="kio-key tabular">
                 0
               </button>
-              <button type="button" onClick={back} className="grid h-14 place-items-center rounded-2xl hover:bg-accent" aria-label={t("common.back")}>
+              <button type="button" onClick={back} className="grid h-14 place-items-center rounded-xl hover:bg-accent" aria-label={t("common.back")}>
                 <Delete className="size-6" aria-hidden />
               </button>
             </div>
@@ -238,7 +239,7 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
                       type="button"
                       onClick={() => setKind(k.kind)}
                       aria-pressed={kind === k.kind}
-                      className={cn("flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-2.5 text-xs font-medium transition", kind === k.kind ? "border-primary bg-primary-soft/60" : "border-transparent bg-muted")}
+                      className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-semibold transition", kind === k.kind ? "border-primary bg-primary-soft text-primary" : "border-transparent bg-card")}
                     >
                       <k.icon className="size-5" aria-hidden />
                       {t(k.label)}
@@ -254,7 +255,7 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
                   type="button"
                   onClick={stamp}
                   disabled={busy || pin.length < 4}
-                  className={cn("flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-semibold transition disabled:opacity-50", KINDS.find((k) => k.kind === kind)?.tone)}
+                  className={cn("flex h-14 w-full items-center justify-center gap-2 rounded-xl text-lg font-bold transition hover:bg-foreground hover:text-background disabled:opacity-50", KINDS.find((k) => k.kind === kind)?.tone)}
                   data-testid="kiosk-stamp"
                 >
                   {busy ? <Loader2 className="animate-spin" /> : kind === "toggle" ? <LogOut className="size-5" aria-hidden /> : null}
@@ -266,10 +267,10 @@ function Kiosk({ apiKey, ctx, onReset }: { apiKey: string; ctx: Ctx; onReset: ()
         )}
       </div>
       <div className="flex justify-center gap-4 text-sm lg:col-span-2">
-        <Link href="/login" className="inline-flex items-center gap-1.5 text-sidebar-muted hover:text-white">
+        <Link href="/login" className="inline-flex items-center gap-1.5 min-h-9 text-field-soft hover:text-white">
           <ArrowLeft className="size-4" aria-hidden /> {t("term.kiosk.toLogin")}
         </Link>
-        <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 text-sidebar-muted hover:text-white">
+        <button type="button" onClick={onReset} className="inline-flex items-center gap-1.5 min-h-9 text-field-soft hover:text-white">
           <Power className="size-4" aria-hidden /> {t("term.kiosk.reset")}
         </button>
       </div>
@@ -304,12 +305,10 @@ export default function TerminalPage() {
       });
   }, [key]);
   return (
-    <main id="main" className="relative flex min-h-dvh flex-col overflow-hidden bg-sidebar px-4 py-6 text-sidebar-foreground sm:px-8">
-      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full border-[48px] border-white/[0.03]" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-24 size-80 rounded-full bg-primary/25 blur-3xl" />
-      <header className="relative flex items-center justify-between">
-        <Logo light className="text-lg" />
-        <span className="text-xs uppercase tracking-widest text-sidebar-muted">{t("term.kiosk.title")}</span>
+    <main id="main" className="kio">
+      <header className="flex items-center justify-between">
+        <Logo light />
+        <span className="text-sm font-semibold text-field-soft">{t("term.kiosk.title")}</span>
       </header>
       <div className="relative flex flex-1 items-center py-8">
         {!ready ? null : ctx && key ? (
@@ -322,14 +321,17 @@ export default function TerminalPage() {
             }}
           />
         ) : (
-          <div className="w-full space-y-3">
-            {err && <p className="mx-auto max-w-md rounded-xl bg-destructive/20 px-3 py-2 text-sm text-white">{err}</p>}
-            <Setup
-              onConnect={(k) => {
-                localStorage.setItem(STORE, k);
-                setKey(k);
-              }}
-            />
+          <div className="kio-start">
+            <Clock />
+            <div className="space-y-3">
+              {err && <p className="mx-auto max-w-md rounded-xl bg-white px-3 py-2 text-sm font-medium text-[#c4200a]">{err}</p>}
+              <Setup
+                onConnect={(k) => {
+                  localStorage.setItem(STORE, k);
+                  setKey(k);
+                }}
+              />
+            </div>
           </div>
         )}
       </div>

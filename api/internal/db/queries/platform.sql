@@ -23,7 +23,7 @@ SELECT
 -- name: PlatformEntriesPerDay :many
 SELECT (started_at AT TIME ZONE 'Europe/Berlin')::date AS day, count(*)::int AS entries
 FROM time_entries
-WHERE started_at > now() - interval '14 days'
+WHERE started_at > now() - make_interval(days => sqlc.arg(days)::int)
 GROUP BY 1 ORDER BY 1;
 
 -- name: UpdateTenantPlatform :one

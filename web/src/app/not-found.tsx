@@ -1,18 +1,22 @@
 import Link from "next/link";
-import { Compass } from "lucide-react";
 import { Logo } from "@/components/app/shell";
+import { RestingDial } from "@/components/app/states";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <main id="main" className="grid min-h-dvh place-items-center bg-background px-5">
-      <div className="max-w-md text-center">
-        <Logo className="justify-center" />
-        <span className="mx-auto mt-10 grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
-          <Compass className="size-7" aria-hidden />
-        </span>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight">Seite nicht gefunden</h1>
-        <p className="mt-2 text-muted-foreground">Diese Adresse gibt es nicht oder nicht mehr. · This page does not exist.</p>
-        <Link href="/" className="mt-6 inline-flex h-10 items-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+    <main id="main" className="grid min-h-dvh place-items-center bg-card px-5">
+      <div className="flex max-w-md flex-col items-center text-center">
+        <Logo />
+        <div className="mt-10 [&_svg]:size-40">
+          <RestingDial />
+        </div>
+        <h1 className="mt-8 text-4xl font-extrabold tracking-[-0.04em]">Seite nicht gefunden</h1>
+        <p className="mt-3 text-muted-foreground">Diese Adresse gibt es nicht oder nicht mehr.</p>
+        <p lang="en" className="text-muted-foreground">
+          This page does not exist.
+        </p>
+        <Link href="/" className={buttonVariants({ size: "lg", className: "mt-7" })}>
           Zur Startseite
         </Link>
       </div>

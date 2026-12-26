@@ -8,7 +8,7 @@ export const PLANS = ["starter", "business", "enterprise"] as const;
 
 const tone: Record<string, string> = {
   starter: "bg-muted text-muted-foreground",
-  business: "bg-info-soft text-info",
+  business: "bg-primary-soft text-primary",
   enterprise: "bg-primary-soft text-primary",
 };
 

@@ -13,6 +13,12 @@ import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { stateName } from "@/lib/states";
 
+/** The calendar name often already contains the state; then it is not said twice. */
+function calendarTitle(c: Schemas["ListHolidayCalendarsRow"]) {
+  const state = stateName(c.stateCode);
+  return c.name.includes(state) ? c.name : `${c.name} · ${state}`;
+}
+
 export default function HolidaysPage() {
   const { t, locale } = useI18n();
   const { is } = useSession();
@@ -50,11 +56,11 @@ export default function HolidaysPage() {
         }
       />
       <Section
-        title={cals.data?.find((c) => c.id === calId) ? `${cals.data.find((c) => c.id === calId)?.name} · ${stateName(cals.data.find((c) => c.id === calId)?.stateCode ?? "")}` : t("hol.title")}
+        title={cals.data?.find((c) => c.id === calId) ? calendarTitle(cals.data.find((c) => c.id === calId)!) : t("hol.title")}
         actions={
           admin &&
           calId && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <ActionButton
                 label={t("hol.generate", { year })}
                 variant="outline"
@@ -74,10 +80,10 @@ export default function HolidaysPage() {
       >
         <Q q={q} empty={<div className="p-5"><EmptyState title={t("hol.empty")} /></div>}>
           {(rows) => (
-            <ul className="divide-y">
+            <ul className="py-2">
               {rows.map((h) => (
-                <li key={h.id} className="flex items-center gap-3 px-5 py-3">
-                  <span className="tabular w-56 shrink-0 text-sm text-muted-foreground">{fmtLongDay(h.day, locale)}</span>
+                <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-5 py-3">
+                  <span className="tabular w-full shrink-0 text-sm sm:w-56 text-muted-foreground">{fmtLongDay(h.day, locale)}</span>
                   <span className="flex-1 text-sm font-medium">
                     {h.name}
                     {h.halfDay && <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-xs font-normal">{t("hol.halfDay")}</span>}

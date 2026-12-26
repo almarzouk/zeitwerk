@@ -46,7 +46,7 @@ export default function TemplatesPage() {
         { name: "locationId", label: t("common.location"), type: "select", wide: true, options: (locations.data ?? []).map((l) => ({ value: l.id, label: l.name })) },
         { name: "active", label: t("common.active"), type: "checkbox" },
       ]}
-      empty={{ name: "", code: "", startTime: "08:00", endTime: "16:30", breakMinutes: 30, color: "#3048c9", locationId: locations.data?.[0]?.id ?? "", active: true }}
+      empty={{ name: "", code: "", startTime: "08:00", endTime: "16:30", breakMinutes: 30, color: "#1f2bd8", locationId: locations.data?.[0]?.id ?? "", active: true }}
       toForm={(r) => ({ ...r, locationId: r.locationId ?? "", startTime: r.startTime.slice(0, 5), endTime: r.endTime.slice(0, 5) })}
       transform={(v) => ({ name: v.name, code: v.code, startTime: v.startTime, endTime: v.endTime, breakMinutes: Number(v.breakMinutes ?? 0), color: v.color, locationId: v.locationId || null, active: Boolean(v.active) })}
     />

@@ -22,7 +22,7 @@ export default function OpenShiftsPage() {
               const mins = (new Date(s.endsAt).getTime() - new Date(s.startsAt).getTime()) / 60000 - s.breakMinutes;
               const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date(s.startsAt));
               return (
-                <li key={s.id} className="flex flex-col rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)]">
+                <li key={s.id} className="flex flex-col rounded-xl bg-card p-5">
                   <p className="text-sm font-medium text-muted-foreground">{fmtLongDay(day, locale)}</p>
                   <p className="tabular mt-1 text-2xl font-semibold tracking-tight">
                     {fmtTime(s.startsAt, locale)}–{fmtTime(s.endsAt, locale)}
@@ -31,11 +31,11 @@ export default function OpenShiftsPage() {
                     {s.templateName || t("shifts.shift")} · {hm(mins)}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1">
+                    <span className="inline-flex items-center gap-1.5">
                       <MapPin className="size-3" aria-hidden /> {s.locationName}
                     </span>
                     {s.qualificationName && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-info-soft px-2 py-1 text-info">
+                      <span className="inline-flex items-center gap-1 font-semibold">
                         <Award className="size-3" aria-hidden /> {s.qualificationName}
                       </span>
                     )}

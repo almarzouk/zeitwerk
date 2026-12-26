@@ -40,7 +40,7 @@ erreichen die Plattform nicht.
 - **Barrierefreiheit:** WCAG 2.1 AA, geprüft mit axe in den E2E-Tests; Deutsch zuerst, Englisch umschaltbar; Zeitzone Europe/Berlin
 - **Betrieb:** Distroless-Image (non-root), Healthcheck `/api/health`, Caddy mit HTTPS, tägliches Datenbank-Backup
 
-Zahlen: 47 Tabellen, 168 Endpunkte, 53 Seiten, 5 Firmenrollen plus Plattform-Admin, 100 Beispiel-Mitarbeitende in drei Betrieben.
+Zahlen: 47 Tabellen, 170 Endpunkte, 53 Seiten, 5 Firmenrollen plus Plattform-Admin, 100 Beispiel-Mitarbeitende in drei Betrieben.
 
 ```
 api/            Go-API: cmd/ (api, seed, openapi, devdb), internal/ (handler, service, domain, db, store, seed, worker)

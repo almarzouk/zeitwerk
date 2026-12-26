@@ -26,7 +26,7 @@ jeweiligen Betreibers; die Seite `/datenschutz` der Demo beschreibt die Demo sel
 
 ## Keine Drittanbieter
 
-Keine Analyse-, Tracking-, Werbe-, Karten- oder Social-Media-Dienste. Schriften (Inter) werden vom eigenen Server
+Keine Analyse-, Tracking-, Werbe-, Karten- oder Social-Media-Dienste. Schriften (Red Hat Display) werden vom eigenen Server
 ausgeliefert, es gibt keine externen Skripte, die Content-Security-Policy erlaubt nur die eigene Herkunft.
 
 ## Cookies und lokaler Speicher

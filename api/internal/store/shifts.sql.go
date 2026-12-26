@@ -665,6 +665,61 @@ func (q *Queries) ListOpenShifts(ctx context.Context, locationID uuid.NullUUID) 
 	return items, nil
 }
 
+const listPlannedShifts = `-- name: ListPlannedShifts :many
+SELECT s.id, s.plan_id, s.starts_at, s.ends_at, s.break_minutes, a.employee_id, p.status AS plan_status, coalesce(t.name, '')::text AS template_name
+FROM shift_assignments a JOIN shifts s ON s.id = a.shift_id JOIN shift_plans p ON p.id = s.plan_id
+LEFT JOIN shift_templates t ON t.id = s.template_id
+WHERE a.employee_id = ANY($1::uuid[]) AND s.starts_at < $2::timestamptz AND s.ends_at > $3::timestamptz
+ORDER BY a.employee_id, s.starts_at
+`
+
+type ListPlannedShiftsParams struct {
+	Ids   []uuid.UUID `json:"ids"`
+	Until time.Time   `json:"until"`
+	Since time.Time   `json:"since"`
+}
+
+type ListPlannedShiftsRow struct {
+	ID           uuid.UUID `json:"id"`
+	PlanID       uuid.UUID `json:"planId"`
+	StartsAt     time.Time `json:"startsAt"`
+	EndsAt       time.Time `json:"endsAt"`
+	BreakMinutes int32     `json:"breakMinutes"`
+	EmployeeID   uuid.UUID `json:"employeeId"`
+	PlanStatus   string    `json:"planStatus"`
+	TemplateName string    `json:"templateName"`
+}
+
+// Assigned shifts with plan status and template, for the week picture.
+func (q *Queries) ListPlannedShifts(ctx context.Context, arg ListPlannedShiftsParams) ([]ListPlannedShiftsRow, error) {
+	rows, err := q.db.Query(ctx, listPlannedShifts, arg.Ids, arg.Until, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPlannedShiftsRow{}
+	for rows.Next() {
+		var i ListPlannedShiftsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlanID,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.BreakMinutes,
+			&i.EmployeeID,
+			&i.PlanStatus,
+			&i.TemplateName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listShiftPlans = `-- name: ListShiftPlans :many
 SELECT p.id, p.tenant_id, p.location_id, p.team_id, p.week_start, p.status, p.published_at, p.published_by, p.override_reason, p.created_by, p.created_at, l.name AS location_name,
   (SELECT count(*) FROM shifts s WHERE s.plan_id = p.id)::int AS shift_count,

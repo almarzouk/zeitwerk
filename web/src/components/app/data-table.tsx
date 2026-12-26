@@ -38,13 +38,13 @@ export function DataTable<T>({
   const align = (a?: string) => (a === "right" ? "text-right" : a === "center" ? "text-center" : "text-left");
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border bg-card shadow-[var(--shadow-card)] md:block">
-        <table className="w-full text-sm">
+      <div className="hidden overflow-x-auto md:block">
+        <table className="zw-table w-full text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
-            <tr className="border-b bg-muted/50">
+            <tr>
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={cn("px-4 py-2.5 text-xs font-semibold text-muted-foreground", align(c.align), c.className)}>
+                <th key={c.key} scope="col" className={cn("px-4 pb-3 pt-2 text-[0.8125rem] font-semibold text-muted-foreground", align(c.align), c.className)}>
                   {c.header}
                 </th>
               ))}
@@ -57,13 +57,13 @@ export function DataTable<T>({
               return (
                 <tr
                   key={rowKey(r)}
-                  className={cn("border-b last:border-0", (link || onRowClick) && "cursor-pointer hover:bg-accent/60")}
+                  className={cn("border-b last:border-0", (link || onRowClick) && "cursor-pointer")}
                   onClick={onRowClick ? () => onRowClick(r) : undefined}
                 >
                   {columns.map((c, i) => (
                     <td key={c.key} className={cn("px-4", dense ? "py-2" : "py-3", align(c.align), c.className)}>
                       {i === 0 && link ? (
-                        <Link href={link} className="font-medium hover:underline">
+                        <Link href={link} className="font-semibold hover:text-primary hover:underline">
                           {c.cell(r)}
                         </Link>
                       ) : (
@@ -88,7 +88,7 @@ export function DataTable<T>({
           const link = href?.(r);
           const [first, ...rest] = columns;
           const inner = (
-            <div className="rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)]">
+            <div className="rounded-2xl bg-card p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 font-medium">{first.cell(r)}</div>
                 {link && <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />}

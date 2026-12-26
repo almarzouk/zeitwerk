@@ -1,26 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Check, Lock, LockOpen } from "lucide-react";
 import { PageHeader, Section, StatusBadge } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import { ActionButton } from "@/components/app/form";
 import { MonthPicker } from "@/components/app/pickers";
 import { EmptyState, Q } from "@/components/app/states";
+import { Choice, useUrlState } from "@/components/viz";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
 import { currentYM, hm, monthName, shiftMonth, signedHm } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Key } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const ORDER = ["open", "confirmed", "approved", "locked"];
+const ORDER = ["open", "confirmed", "approved", "locked"] as const;
 
 export default function ClosingsPage() {
   const { t, locale } = useI18n();
   const { is } = useSession();
-  const [ym, setYm] = useState(() => shiftMonth(currentYM().year, currentYM().month, -1));
+  const last = shiftMonth(currentYM().year, currentYM().month, -1);
+  const [year, setYear] = useUrlState<string>("jahr", String(last.year));
+  const [month, setMonth] = useUrlState<string>("monat", String(last.month));
+  const [status, setStatus] = useUrlState("status", "", ["", ...ORDER] as const);
+  const ym = Number(year) >= 2000 && Number(year) < 2100 && Number(month) >= 1 && Number(month) <= 12 ? { year: Number(year), month: Number(month) } : last;
+  const setYm = (v: { year: number; month: number }) => {
+    setYear(String(v.year));
+    setMonth(String(v.month));
+  };
   const q = useApi<Schemas["ListClosingsRow"][]>("/closings", ym);
   const hr = is("hr");
   const inv = ["/closings", "/payroll", "/dashboard", "/time"];
@@ -54,29 +62,19 @@ export default function ClosingsPage() {
           const locked = counts.locked ?? 0;
           return (
             <div className="space-y-5">
-              <Section>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-medium">{t("close.progress", { done: locked, total: rows.length })}</p>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    {ORDER.map((s) => (
-                      <span key={s} className="inline-flex items-center gap-1.5">
-                        <StatusBadge status={s} /> <span className="tabular font-semibold">{counts[s]}</span>
-                      </span>
-                    ))}
-                  </div>
+              <Section title={t("close.progress", { done: locked, total: rows.length })}>
+                <div className="cl-people" aria-hidden>
+                  {[...ORDER].reverse().flatMap((s) => rows.filter((r) => r.status === s).map((r) => <i key={r.employeeId} className={cn(`cl-${s}`, status && status !== s && "cl-off")} title={`${r.firstName} ${r.lastName}`} />))}
                 </div>
-                <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-muted">
-                  {ORDER.map((s) => (
-                    <div
-                      key={s}
-                      className={cn(s === "locked" ? "bg-primary" : s === "approved" ? "bg-success" : s === "confirmed" ? "bg-info" : "bg-transparent")}
-                      style={{ width: `${rows.length ? ((counts[s] ?? 0) / rows.length) * 100 : 0}%` }}
-                    />
-                  ))}
-                </div>
+                <Choice
+                  label={t("common.status")}
+                  value={status}
+                  onChange={setStatus}
+                  options={(["", ...ORDER] as const).map((s) => ({ value: s, label: s ? t(`status.${s}` as Key) : t("close.all"), count: s ? counts[s] : rows.length }))}
+                />
               </Section>
               <DataTable
-                rows={rows}
+                rows={rows.filter((r) => !status || r.status === status)}
                 rowKey={(r) => r.employeeId}
                 caption={t("close.title")}
                 columns={[
@@ -98,7 +96,7 @@ export default function ClosingsPage() {
                     align: "right",
                     cell: (r) => {
                       const d = r.actualMinutes - r.targetMinutes;
-                      return <span className={cn("tabular font-medium", d < 0 ? "text-warning" : "text-success")}>{signedHm(d)}</span>;
+                      return <span className={cn("tabular font-medium", d < 0 ? "text-muted-foreground" : "text-primary")}>{signedHm(d)}</span>;
                     },
                   },
                   { key: "s", header: t("common.status"), cell: (r) => <StatusBadge status={r.status} /> },

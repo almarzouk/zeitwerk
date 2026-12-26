@@ -484,6 +484,26 @@ func (h *Handler) Routes() []Route {
 		}
 		return s.ReportAttendance(r.Context(), a, in)
 	}), roles(lead, hr), query("from:date", "to:date"))
+	t.add("GET", "/reports/week", "Auswertungen", "Arbeit und Ruhezeiten einer Woche je Mitarbeiter", get(func(r *http.Request, a service.Actor) (service.WeekReport, error) {
+		q := httpx.NewQ(r)
+		day, f := q.Date("from", today()), service.ReportFilter{TeamID: q.UUID("teamId"), LocationID: q.UUID("locationId")}
+		if err := q.Err(); err != nil {
+			return service.WeekReport{}, err
+		}
+		return s.ReportWeek(r.Context(), a, day, f)
+	}), roles(lead, hr), query("from:date", "teamId:uuid", "locationId:uuid"))
+	t.add("GET", "/reports/daily", "Auswertungen", "Soll, Ist und Abwesenheit je Tag", get(func(r *http.Request, a service.Actor) ([]service.DailyRow, error) {
+		in, err := rangeQuery(r, 30)
+		if err != nil {
+			return nil, err
+		}
+		q := httpx.NewQ(r)
+		f := service.ReportFilter{TeamID: q.UUID("teamId"), LocationID: q.UUID("locationId")}
+		if err := q.Err(); err != nil {
+			return nil, err
+		}
+		return s.ReportDaily(r.Context(), a, in, f)
+	}), roles(lead, hr), query("from:date", "to:date", "teamId:uuid", "locationId:uuid"))
 	t.add("GET", "/reports/absence-rates", "Auswertungen", "Fehlzeitenquote je Team", get(func(r *http.Request, a service.Actor) ([]service.AbsenceRateRow, error) {
 		in, err := rangeQuery(r, 90)
 		if err != nil {
@@ -715,8 +735,13 @@ func (h *Handler) Routes() []Route {
 
 	// ------------------------------------------------------------ platform administration
 	t.add("GET", "/platform/stats", "Plattform", "Kennzahlen über alle Betriebe", get(func(r *http.Request, a service.Actor) (service.PlatformStats, error) {
-		return s.PlatformStats(r.Context(), a, Version)
-	}), platformOnly)
+		q := httpx.NewQ(r)
+		days := q.Int("days", 14, 7, 90)
+		if err := q.Err(); err != nil {
+			return service.PlatformStats{}, err
+		}
+		return s.PlatformStats(r.Context(), a, Version, days)
+	}), platformOnly, query("days:integer"))
 	t.add("GET", "/platform/tenants", "Plattform", "Alle Betriebe mit Tarif und Nutzung", get(func(r *http.Request, a service.Actor) ([]service.PlatformTenant, error) {
 		return s.PlatformTenants(r.Context(), a)
 	}), platformOnly)

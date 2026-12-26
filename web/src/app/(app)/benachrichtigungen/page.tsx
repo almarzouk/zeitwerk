@@ -31,7 +31,7 @@ export default function NotificationsPage() {
       />
       <Q q={q} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title={t("notif.empty")} />}>
         {(d) => (
-          <ul className="overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-card)]">
+          <ul className="overflow-hidden rounded-xl bg-card">
             {d.items.map((n) => {
               const unread = !n.readAt;
               const body = (
@@ -46,7 +46,7 @@ export default function NotificationsPage() {
                 </>
               );
               return (
-                <li key={n.id} className="border-b last:border-0">
+                <li key={n.id} className="border-b border-background last:border-0">
                   {n.link ? (
                     <Link
                       href={n.link}

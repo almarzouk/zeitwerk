@@ -167,13 +167,13 @@ export function homeFor(role: Role, hasEmployee: boolean): string {
 }
 
 /** mobile bottom bar: four shortcuts, the rest lives in the sheet */
-export function bottomBar(role: Role, hasEmployee: boolean): { href: string; label: Key; icon: LucideIcon }[] {
+export function bottomBar(role: Role, hasEmployee: boolean): { href: string; label: Key; short?: Key; icon: LucideIcon }[] {
   if (role === "employee" || (role === "team_lead" && hasEmployee && false)) {
     return [
       { href: "/heute", label: "nav.today", icon: Sun },
       { href: "/zeiten", label: "nav.times", icon: Clock },
-      { href: "/abwesenheiten", label: "nav.absences", icon: Palmtree },
-      { href: "/dienstplan", label: "nav.myShifts", icon: CalendarDays },
+      { href: "/abwesenheiten", label: "nav.absences", short: "nav.short.absences", icon: Palmtree },
+      { href: "/dienstplan", label: "nav.myShifts", short: "nav.short.myShifts", icon: CalendarDays },
     ];
   }
   if (role === "platform") {
@@ -189,9 +189,9 @@ export function bottomBar(role: Role, hasEmployee: boolean): { href: string; lab
       { href: "/lohnarten", label: "nav.wageTypes", icon: Receipt },
     ];
   }
-  const items: { href: string; label: Key; icon: LucideIcon }[] = [
+  const items: { href: string; label: Key; short?: Key; icon: LucideIcon }[] = [
     { href: "/uebersicht", label: "nav.dashboard", icon: LayoutDashboard },
-    { href: "/genehmigungen", label: "nav.approvals", icon: CheckCheck },
+    { href: "/genehmigungen", label: "nav.approvals", short: "nav.short.approvals", icon: CheckCheck },
     { href: "/anwesenheit", label: "nav.presence", icon: UsersRound },
   ];
   items.push(hasEmployee ? { href: "/heute", label: "nav.today", icon: Sun } : { href: "/mitarbeiter", label: "nav.employees", icon: Users });

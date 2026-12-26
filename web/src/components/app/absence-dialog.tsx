@@ -120,7 +120,7 @@ export function AbsenceDialog({
             <DialogDescription>{t("abs.subtitle")}</DialogDescription>
           </DialogHeader>
           <FormFields fields={fields} values={v} setValues={setV} errors={errors} />
-          <div className="rounded-xl border bg-muted/40 p-4 text-sm" aria-live="polite">
+          <div className="rounded-lg bg-accent p-4 text-sm" aria-live="polite">
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <CalendarCheck2 className="size-4" aria-hidden /> {t("abs.preview")}
             </p>
@@ -131,8 +131,8 @@ export function AbsenceDialog({
                   <li>{t("abs.previewRemaining", { n: num(preview.balance.remaining - preview.days, locale, 1) })}</li>
                 )}
                 {preview.holidays.length > 0 && <li className="text-muted-foreground">{t("abs.previewHolidays", { list: preview.holidays.join(", ") })}</li>}
-                {preview.teamAbsent.length > 0 && <li className="text-warning">{t("abs.previewTeam", { list: preview.teamAbsent.join(", ") })}</li>}
-                {preview.conflicts > 0 && <li className="text-warning">{t("abs.previewConflicts", { n: preview.conflicts })}</li>}
+                {preview.teamAbsent.length > 0 && <li className="font-bold">{t("abs.previewTeam", { list: preview.teamAbsent.join(", ") })}</li>}
+                {preview.conflicts > 0 && <li className="font-bold">{t("abs.previewConflicts", { n: preview.conflicts })}</li>}
               </ul>
             ) : previewErr ? (
               <p className="flex items-center gap-2 text-destructive">

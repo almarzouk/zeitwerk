@@ -40,12 +40,12 @@ function Editor({ initial }: { initial: Item[] }) {
           {[1, 2, 3, 4, 5, 6, 7].map((wd) => {
             const mine = items.map((x, i) => ({ x, i })).filter(({ x }) => x.weekday === wd);
             return (
-              <li key={wd} className={cn("flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-start", wd >= 6 && "bg-muted/30")}>
+              <li key={wd} className={cn("flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-start", wd >= 6 && "bg-accent")}>
                 <div className="flex items-center justify-between lg:w-40 lg:pt-1.5">
                   <h2 className="text-sm font-semibold">{weekdayName(wd, locale)}</h2>
                 </div>
-                <ul className="flex flex-1 flex-wrap gap-2">
-                  {mine.length === 0 && <li className="self-center text-sm text-muted-foreground">{t("avail.flexible")}</li>}
+                <ul className="flex min-h-8 flex-1 flex-wrap items-center gap-2">
+                  {mine.length === 0 && <li className="text-sm text-muted-foreground">{t("avail.flexible")}</li>}
                   {mine.map(({ x, i }) => (
                     <li
                       key={i}

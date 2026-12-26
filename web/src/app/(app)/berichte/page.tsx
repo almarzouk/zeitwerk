@@ -9,10 +9,13 @@ import { PageHeader, Section, StatusBadge } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import { MonthPicker, RangePicker } from "@/components/app/pickers";
 import { EmptyState, Q } from "@/components/app/states";
+import { Gauge } from "@/components/instrument/gauge";
+import { useUrlState } from "@/components/viz";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
+import { isDay } from "@/lib/clock";
 import { downloadCsv } from "@/lib/csv";
-import { currentYM, fmtDate, hm, hoursDec, money, num, shiftMonth, signedHm } from "@/lib/format";
+import { addDays, currentYM, fmtDate, hm, hoursDec, money, num, shiftMonth, signedHm, todayISO } from "@/lib/format";
 import { useI18n, type Key } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -88,7 +91,7 @@ function Attendance({ r }: { r: Range }) {
                   key: "d",
                   header: t("times.delta"),
                   align: "right",
-                  cell: (x) => <span className={cn("tabular font-medium", x.deltaMinutes < 0 ? "text-warning" : "text-success")}>{signedHm(x.deltaMinutes)}</span>,
+                  cell: (x) => <span className={cn("tabular font-medium", x.deltaMinutes < 0 ? "text-muted-foreground" : "text-primary")}>{signedHm(x.deltaMinutes)}</span>,
                 },
                 { key: "p", header: t("rep.workdays"), align: "right", cell: (x) => <span className="tabular">{x.presenceDays}</span>, mobile: false },
                 { key: "u", header: t("rep.vacation"), align: "right", cell: (x) => <span className="tabular">{days(x.vacationDays, locale)}</span>, mobile: false },
@@ -97,7 +100,7 @@ function Attendance({ r }: { r: Range }) {
                   key: "v",
                   header: t("month.violations"),
                   align: "right",
-                  cell: (x) => <span className={cn("tabular", x.violations > 0 && "font-semibold text-destructive")}>{x.violations}</span>,
+                  cell: (x) => <span className={cn("tabular", x.violations > 0 && "rounded bg-lamp px-1.5 py-0.5 font-bold text-lamp-ink")}>{x.violations}</span>,
                 },
               ]}
             />
@@ -114,7 +117,7 @@ function AbsenceRates({ r }: { r: Range }) {
   return (
     <Q q={q} empty={<EmptyState title={t("state.empty")} />}>
       {(rows) => {
-        const max = Math.max(0.05, ...rows.map((x) => x.sickRate));
+        const max = Math.max(5, ...rows.map((x) => x.sickRate));
         return (
           <Section
             title={t("rep.byTeam")}
@@ -124,7 +127,7 @@ function AbsenceRates({ r }: { r: Range }) {
                   downloadCsv(
                     `fehlzeiten_${r.from}_${r.to}.csv`,
                     ["Team", "Mitarbeiter", "Anwesenheitstage", "Urlaub", "Krank", "Sonstige", "Krankenquote %"],
-                    rows.map((x) => [x.teamName, x.employees, x.presenceDays, x.vacationDays, x.sickDays, x.otherDays, num(x.sickRate * 100, "de", 1)]),
+                    rows.map((x) => [x.teamName, x.employees, x.presenceDays, x.vacationDays, x.sickDays, x.otherDays, num(x.sickRate, "de", 1)]),
                   )
                 }
               />
@@ -140,11 +143,9 @@ function AbsenceRates({ r }: { r: Range }) {
                         · {x.employees} {t("dash.employees")}
                       </span>
                     </span>
-                    <span className="tabular font-semibold">{num(x.sickRate * 100, locale, 1)} %</span>
+                    <span className="tabular font-semibold">{num(x.sickRate, locale, 1)} %</span>
                   </div>
-                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted">
-                    <div className={cn("h-full rounded-full", x.sickRate > 0.06 ? "bg-warning" : "bg-primary")} style={{ width: `${(x.sickRate / max) * 100}%` }} />
-                  </div>
+                  <Gauge className="mt-1.5" value={x.sickRate} max={max} />
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t("rep.vacation")} {days(x.vacationDays, locale)} · {t("rep.sick")} {days(x.sickDays, locale)} · {t("rep.other")} {days(x.otherDays, locale)} ·{" "}
                     {t("rep.workdays")} {x.presenceDays}
@@ -205,12 +206,7 @@ function ProjectHours({ r }: { r: Range }) {
                   cell: (x) =>
                     x.budgetMinutes ? (
                       <span className="flex items-center gap-2">
-                        <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
-                          <span
-                            className={cn("block h-full", x.minutes > x.budgetMinutes ? "bg-destructive" : "bg-primary")}
-                            style={{ width: `${Math.min(100, (x.minutes / x.budgetMinutes) * 100)}%` }}
-                          />
-                        </span>
+                        <Gauge className="w-24" value={x.minutes} max={x.budgetMinutes} />
                         <span className="tabular text-xs text-muted-foreground">{Math.round((x.minutes / x.budgetMinutes) * 100)} %</span>
                       </span>
                     ) : (
@@ -250,7 +246,7 @@ function Violations({ r }: { r: Range }) {
                   <span className="tabular shrink-0 font-semibold">
                     {c.count}
                     {c.openCount > 0 && (
-                      <span className="ml-1 text-xs font-normal text-warning">
+                      <span className="ml-1 text-xs font-semibold">
                         ({c.openCount} {t("rep.open")})
                       </span>
                     )}
@@ -336,7 +332,7 @@ function MinWage() {
                 <table className="w-full text-sm">
                   <caption className="sr-only">{x.name}</caption>
                   <thead>
-                    <tr className="border-b bg-muted/50 text-xs text-muted-foreground">
+                    <tr className="border-b border-foreground text-[0.8125rem] text-muted-foreground">
                       <th scope="col" className="px-4 py-2 text-left font-semibold">
                         {t("common.date")}
                       </th>
@@ -378,11 +374,19 @@ function Reports() {
   const router = useRouter();
   const path = usePathname();
   const tab = params.get("tab") ?? "attendance";
-  const [range, setRange] = useState<Range>(() => {
-    const ym = shiftMonth(currentYM().year, currentYM().month, -1);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return { from: `${ym.year}-${pad(ym.month)}-01`, to: `${ym.year}-${pad(ym.month)}-${pad(new Date(Date.UTC(ym.year, ym.month, 0)).getUTCDate())}` };
-  });
+  const thisMonth = `${todayISO().slice(0, 8)}01`;
+  const [von, setVon] = useUrlState<string>("von", `${addDays(thisMonth, -1).slice(0, 8)}01`);
+  const [bis, setBis] = useUrlState<string>("bis", addDays(thisMonth, -1));
+  const range: Range = isDay(von) && isDay(bis) && von <= bis ? { from: von, to: bis } : { from: `${addDays(thisMonth, -1).slice(0, 8)}01`, to: addDays(thisMonth, -1) };
+  const setRange = (r: Range) => {
+    setVon(r.from);
+    setBis(r.to);
+  };
+  const show = (v: string) => {
+    const q = new URLSearchParams(window.location.search);
+    q.set("tab", v);
+    router.replace(`${path}?${q}`, { scroll: false });
+  };
   const tabs: [string, Key][] = [
     ["attendance", "rep.attendance"],
     ["absences", "rep.absenceRates"],
@@ -393,7 +397,7 @@ function Reports() {
   return (
     <>
       <PageHeader title={t("rep.title")} subtitle={t("rep.subtitle")} actions={tab !== "minwage" && <RangePicker from={range.from} to={range.to} onChange={setRange} />} />
-      <Tabs value={tab} onValueChange={(v) => router.replace(`${path}?tab=${v}`, { scroll: false })}>
+      <Tabs value={tab} onValueChange={show}>
         <div className="no-print -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList className="mb-4">
             {tabs.map(([k, l]) => (

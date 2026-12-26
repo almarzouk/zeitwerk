@@ -3,13 +3,45 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { CalendarCheck, FileSpreadsheet, Loader2, Scale, Tablet } from "lucide-react";
+import { Loader2, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEMO_PASSWORD, DemoAccountList, useDemoAccounts, useSignIn } from "@/components/app/demo-login";
 import { DemoBanner, Logo } from "@/components/app/shell";
+import { Dial } from "@/components/instrument/dial";
+import { useNow } from "@/components/viz";
+import { clock, minuteOf } from "@/lib/clock";
 import { useI18n, type Key } from "@/lib/i18n";
+
+/** The clock on the wall: it shows the time, and it can be turned to the rules of the day. */
+function WallClock() {
+  const { t } = useI18n();
+  const now = useNow(10_000);
+  const [hand, setHand] = useState<number | null>(null);
+  const minute = hand ?? (now === null ? 610 : minuteOf(now));
+  const fact: Key = minute >= 1380 || minute < 360 ? "login.fact.night" : minute < 720 ? "login.fact.morning" : minute < 1020 ? "login.fact.day" : "login.fact.evening";
+  return (
+    <div className="li-clock">
+      <Dial
+        minute={minute}
+        onMinute={setHand}
+        label={t("login.dial")}
+        valueText={t("week.clock", { t: clock(minute) })}
+        arcs={[
+          { from: 1380, to: 1440, kind: "planned" },
+          { from: 0, to: 360, kind: "planned" },
+          { from: Math.min(minute, 1439), to: Math.min(1440, minute + 660), kind: "rest" },
+          ...(minute + 660 > 1440 ? [{ from: 0, to: minute - 780, kind: "rest" } as const] : []),
+        ]}
+        now={hand !== null && now !== null ? minuteOf(now) : null}
+      >
+        <b className="dial-count">{clock(minute)}</b>
+      </Dial>
+      <p>{t(fact)}</p>
+    </div>
+  );
+}
 
 function LoginForm() {
   const { t, locale, setLocale } = useI18n();
@@ -18,61 +50,30 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const { signIn, busy, error } = useSignIn(params.get("next"));
   const { accounts } = useDemoAccounts();
+  const own = busy !== null && busy === email.trim();
 
   return (
     <div className="flex min-h-dvh flex-col">
       {accounts.length > 0 && <DemoBanner />}
-      <div className="grid flex-1 lg:grid-cols-[1.05fr_1fr]">
-        <aside className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-40 -top-40 size-[34rem] rounded-full border-[48px] border-white/[0.03]"
-          />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-24 size-80 rounded-full bg-primary/25 blur-3xl" />
-          <Link href="/" className="relative w-fit rounded-lg">
-            <Logo light className="text-xl" />
+      <div className="li">
+        <aside className="li-side">
+          <Link href="/" className="inline-flex w-fit rounded-lg">
+            <Logo light />
           </Link>
-          <div className="relative mt-auto max-w-md">
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white text-balance">{t("app.tagline")}</h1>
-            <ul className="mt-8 space-y-4">
-              {(
-                [
-                  [CalendarCheck, "login.featureTime"],
-                  [Scale, "login.featureLaw"],
-                  [FileSpreadsheet, "login.featurePayroll"],
-                ] as [typeof Scale, Key][]
-              ).map(([Icon, key]) => (
-                <li key={key} className="flex items-center gap-3">
-                  <span className="grid size-9 place-items-center rounded-xl bg-white/10">
-                    <Icon className="size-4 text-amber" aria-hidden />
-                  </span>
-                  <span>{t(key)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <p className="relative mt-12 text-xs text-sidebar-muted">{t("legal.footer")}</p>
+          <WallClock />
+          <p className="li-foot">{t("legal.footer")}</p>
         </aside>
 
-        <main className="flex flex-col px-5 py-8 sm:px-10">
-          <div className="flex items-center justify-between">
-            <Link href="/" className="rounded-lg lg:invisible">
-              <Logo />
-            </Link>
-            <button
-              className="rounded-lg px-2 py-1 text-sm text-muted-foreground hover:bg-accent"
-              onClick={() => setLocale(locale === "de" ? "en" : "de")}
-            >
-              {locale === "de" ? "English" : "Deutsch"}
-            </button>
-          </div>
-
-          <div className="mx-auto my-auto w-full max-w-md py-10">
-            <h2 className="text-2xl font-semibold tracking-tight">{t("login.title")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t("login.subtitle")}</p>
+        <main className="li-main">
+          <button className="li-lang" onClick={() => setLocale(locale === "de" ? "en" : "de")} lang={locale === "de" ? "en" : "de"}>
+            {locale === "de" ? "English" : "Deutsch"}
+          </button>
+          <div className="mx-auto my-auto w-full max-w-md py-8">
+            <h1 className="text-[2.5rem] font-extrabold leading-none tracking-[-0.04em]">{t("login.title")}</h1>
+            <p className="mt-2 text-muted-foreground">{t("login.hello")}</p>
 
             <form
-              className="mt-6 space-y-4"
+              className="mt-7 space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 signIn(email.trim(), password);
@@ -80,53 +81,39 @@ function LoginForm() {
             >
               <div className="space-y-1.5">
                 <Label htmlFor="email">{t("login.email")}</Label>
-                <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 text-base" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password">{t("login.password")}</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
+                <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 text-base" />
               </div>
               {error && (
-                <p role="alert" className="rounded-lg bg-destructive-soft px-3 py-2 text-sm text-destructive">
+                <p role="alert" className="rounded-lg bg-destructive-soft px-3 py-2 text-sm font-medium text-destructive">
                   {error}
                 </p>
               )}
               <Button type="submit" className="w-full" size="lg" disabled={busy !== null}>
-                {busy === email.trim() && busy ? <Loader2 className="animate-spin" /> : null}
-                {busy === email.trim() && busy ? t("login.busy") : t("login.submit")}
+                {own && <Loader2 className="animate-spin" />}
+                {own ? t("login.busy") : t("login.submit")}
               </Button>
             </form>
 
             {accounts.length > 0 && (
-              <section className="mt-10" aria-labelledby="demo-title">
-                <div className="flex items-baseline justify-between">
-                  <h3 id="demo-title" className="text-sm font-semibold">
-                    {t("login.demoTitle")}
-                  </h3>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("login.demoHint", { pw: DEMO_PASSWORD })}
-                </p>
+              <section className="mt-9" aria-labelledby="demo-title">
+                <div className="scale-x mb-6" aria-hidden />
+                <h2 id="demo-title" className="text-lg font-bold tracking-tight">
+                  {t("login.demoTitle")}
+                </h2>
+                <p className="mb-3 mt-1 text-sm text-muted-foreground">{t("login.demoHint", { pw: DEMO_PASSWORD })}</p>
                 <DemoAccountList accounts={accounts} busy={busy} onSignIn={(mail) => signIn(mail, DEMO_PASSWORD)} />
               </section>
             )}
 
-            <Link
-              href="/terminal"
-              className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-            >
+            <Link href="/terminal" className="mt-7 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
               <Tablet className="size-4" aria-hidden /> {t("login.terminal")}
             </Link>
           </div>
-
-          <footer className="flex gap-4 text-xs text-muted-foreground">
+          <footer className="flex gap-5 text-sm text-muted-foreground">
             <Link href="/impressum" className="hover:underline">
               {t("legal.imprint")}
             </Link>

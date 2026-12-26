@@ -54,7 +54,7 @@ export default function ProjectTimesPage() {
             const billable = rows.filter((r) => r.billable).reduce((s, r) => s + r.minutes, 0);
             return (
               <div className="space-y-5">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rd-row">
                   <Stat label={t("common.total")} value={hm(total)} />
                   <Stat label={t("proj.billable")} value={hm(billable)} tone="success" />
                   <Stat label={t("proj.projects")} value={String(new Set(rows.map((r) => r.projectId)).size)} />

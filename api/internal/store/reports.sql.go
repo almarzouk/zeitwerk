@@ -12,6 +12,43 @@ import (
 	"github.com/google/uuid"
 )
 
+const countViolationsPerDay = `-- name: CountViolationsPerDay :many
+SELECT work_date AS day, count(*)::int AS count FROM rule_violations
+WHERE employee_id = ANY($1::uuid[]) AND work_date BETWEEN $2 AND $3
+GROUP BY work_date ORDER BY work_date
+`
+
+type CountViolationsPerDayParams struct {
+	Ids     []uuid.UUID `json:"ids"`
+	FromDay types.Date  `json:"fromDay"`
+	ToDay   types.Date  `json:"toDay"`
+}
+
+type CountViolationsPerDayRow struct {
+	Day   types.Date `json:"day"`
+	Count int32      `json:"count"`
+}
+
+func (q *Queries) CountViolationsPerDay(ctx context.Context, arg CountViolationsPerDayParams) ([]CountViolationsPerDayRow, error) {
+	rows, err := q.db.Query(ctx, countViolationsPerDay, arg.Ids, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountViolationsPerDayRow{}
+	for rows.Next() {
+		var i CountViolationsPerDayRow
+		if err := rows.Scan(&i.Day, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dashboardCounts = `-- name: DashboardCounts :one
 SELECT
   (SELECT count(*) FROM employees e WHERE (e.exit_date IS NULL OR e.exit_date >= current_date)

@@ -1,6 +1,5 @@
 "use client";
 
-import { Scale, Timer, TrendingDown, TrendingUp } from "lucide-react";
 import { Section, Stat } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import type { Schemas } from "@/lib/api/client";
@@ -17,16 +16,16 @@ export function AccountView({ a }: { a: Schemas["AccountDetail"] }) {
   const tone = a.balanceMinutes > a.overtimeCapMinutes * 0.8 || a.balanceMinutes < -a.undertimeCapMinutes * 0.8 ? "warning" : a.balanceMinutes >= 0 ? "success" : "default";
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label={t("acc.balance")} value={signedHm(a.balanceMinutes)} hint={a.calculatedUntil ? t("acc.until", { date: fmtDate(a.calculatedUntil, locale) }) : undefined} tone={tone} icon={Scale} />
-        <Stat label={t("acc.capOver")} value={`+${hm(a.overtimeCapMinutes)}`} icon={TrendingUp} />
-        <Stat label={t("acc.capUnder")} value={`−${hm(a.undertimeCapMinutes)}`} icon={TrendingDown} />
+      <div className="rd-row">
+        <Stat label={t("acc.balance")} value={signedHm(a.balanceMinutes)} hint={a.calculatedUntil ? t("acc.until", { date: fmtDate(a.calculatedUntil, locale) }) : undefined} tone={tone} />
+        <Stat label={t("acc.capOver")} value={`+${hm(a.overtimeCapMinutes)}`} />
+        <Stat label={t("acc.capUnder")} value={`−${hm(a.undertimeCapMinutes)}`} />
       </div>
       <Section title={t("acc.months")}>
         {months.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("state.empty")}</p>
         ) : (
-          <div className="flex h-56 items-stretch gap-1.5 sm:gap-3" role="list" aria-label={t("acc.months")}>
+          <div className="flex h-56 items-stretch" role="list" aria-label={t("acc.months")}>
             {months.map((m) => {
               const v = m.deltaMinutes + m.manualMinutes;
               const h = `${(Math.abs(v) / max) * 50}%`;
@@ -34,15 +33,15 @@ export function AccountView({ a }: { a: Schemas["AccountDetail"] }) {
               const label = monthName(y, mo, locale);
               return (
                 <div key={m.month} role="listitem" className="group flex min-w-0 flex-1 flex-col items-center" aria-label={`${label}: ${signedHm(v)}`}>
-                  <span className="tabular mb-1 hidden text-[10px] text-muted-foreground sm:block">{signedHm(v)}</span>
+                  <span className="tabular mb-1 hidden text-[0.6875rem] text-muted-foreground sm:block">{signedHm(v)}</span>
                   <div className="relative w-full flex-1">
-                    <div className="absolute inset-x-0 top-1/2 border-t border-dashed" />
+                    <div className="absolute inset-x-0 top-1/2 border-t border-foreground" />
                     <div
-                      className={cn("absolute inset-x-1 rounded-md transition group-hover:opacity-80", v >= 0 ? "bottom-1/2 bg-primary" : "top-1/2 bg-warning")}
+                      className={cn("absolute inset-x-0 mx-auto max-w-6 transition-colors", v >= 0 ? "bottom-1/2 rounded-t-sm bg-primary group-hover:bg-foreground" : "top-1/2 rounded-b-sm bg-[color-mix(in_srgb,var(--primary)_45%,var(--card))] group-hover:bg-foreground")}
                       style={{ height: h }}
                     />
                   </div>
-                  <span className="mt-1 text-[10px] capitalize text-muted-foreground">{label.slice(0, 3)}</span>
+                  <span className="mt-1 text-[0.6875rem] capitalize text-muted-foreground">{label.slice(0, 3)}</span>
                 </div>
               );
             })}
@@ -65,8 +64,7 @@ export function AccountView({ a }: { a: Schemas["AccountDetail"] }) {
               header: t("common.hours"),
               align: "right",
               cell: (b) => (
-                <span className={cn("tabular font-medium", b.minutes < 0 ? "text-warning" : "text-success")}>
-                  <Timer className="mr-1 inline size-3.5 opacity-60" aria-hidden />
+                <span className={cn("tabular font-medium", b.minutes < 0 ? "text-muted-foreground" : "text-primary")}>
                   {signedHm(b.minutes)}
                 </span>
               ),

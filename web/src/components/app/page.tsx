@@ -20,15 +20,15 @@ export function PageHeader({
 }) {
   const { t } = useI18n();
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-x-6 gap-y-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
         {back && (
           <Link href={back} className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ChevronLeft className="size-4" aria-hidden /> {t("common.back")}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-balance sm:text-[2.125rem]">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-[0.9375rem] text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -49,11 +49,12 @@ export function Section({
   pad?: boolean;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl border bg-card shadow-[var(--shadow-card)]", className)}>
+    <section className={cn("min-w-0 rounded-2xl bg-card", className)}>
       {(title || actions) && (
-        <div className="flex items-center justify-between gap-3 border-b px-5 py-3.5">
-          {title && <h2 className="text-sm font-semibold">{title}</h2>}
+        <div className="relative flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 pb-4 pt-3.5">
+          {title && <h2 className="text-[1.0625rem] font-bold tracking-[-0.015em]">{title}</h2>}
           {actions}
+          <span className="scale-x absolute inset-x-5 bottom-0" aria-hidden />
         </div>
       )}
       <div className={pad ? "p-5" : undefined}>{children}</div>
@@ -66,43 +67,31 @@ export function Stat({
   value,
   hint,
   tone = "default",
-  icon: Icon,
   href,
 }: {
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   tone?: "default" | "primary" | "success" | "warning" | "danger";
-  icon?: React.ComponentType<{ className?: string }>;
   href?: string;
 }) {
-  const tones = {
-    default: "bg-muted text-muted-foreground",
-    primary: "bg-primary-soft text-primary",
-    success: "bg-success-soft text-success",
-    warning: "bg-warning-soft text-warning",
-    danger: "bg-destructive-soft text-destructive",
-  };
+  const lamp = { default: undefined, primary: "bg-primary", success: "bg-[var(--viz-2)]", warning: "bg-lamp", danger: "bg-destructive" }[tone];
   const body = (
-    <div className="flex h-full items-start gap-3 rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)] transition-colors hover:border-primary/30">
-      {Icon && (
-        <div className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tones[tone])}>
-          <Icon className="size-5" aria-hidden />
-        </div>
-      )}
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="tabular mt-0.5 text-2xl font-semibold tracking-tight">{value}</p>
-        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
-      </div>
-    </div>
+    <>
+      <span className="rd-label flex items-center gap-2">
+        {lamp && <i className={cn("size-2.5 shrink-0 rounded-full", lamp)} aria-hidden />}
+        {label}
+      </span>
+      <span className="rd-value">{value}</span>
+      {hint && <span className="rd-hint">{hint}</span>}
+    </>
   );
   return href ? (
-    <Link href={href} className="block rounded-2xl">
+    <Link href={href} className="rd">
       {body}
     </Link>
   ) : (
-    body
+    <div className="rd">{body}</div>
   );
 }
 
@@ -122,7 +111,7 @@ const statusTone: Record<string, string> = {
   rejected: "bg-destructive-soft text-destructive",
   cancelled: "bg-muted text-muted-foreground line-through",
   withdrawn: "bg-muted text-muted-foreground",
-  violation: "bg-destructive-soft text-destructive",
+  violation: "bg-lamp text-lamp-ink",
   warning: "bg-warning-soft text-warning",
 };
 
@@ -130,7 +119,7 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
   const { t } = useI18n();
   const key = `status.${status}` as Key;
   return (
-    <Badge variant="outline" className={cn("border-transparent font-medium", statusTone[status] ?? "bg-muted")}>
+    <Badge variant="outline" className={cn("border-transparent", statusTone[status] ?? "bg-muted")}>
       {label ?? t(key)}
     </Badge>
   );
@@ -175,11 +164,8 @@ export function Avatar({ name, className }: { name: string; className?: string }
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return (
-    <span
-      aria-hidden
-      className={cn("grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white", className)}
-      style={{ background: `hsl(${h} 45% 34%)` }}
-    >
+    <span aria-hidden className={cn("relative grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary", className)}>
+      <i className="absolute inset-0 rounded-full before:absolute before:left-1/2 before:top-0 before:h-[18%] before:w-[2px] before:-translate-x-1/2 before:bg-primary" style={{ rotate: `${h}deg` }} />
       {initials}
     </span>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Circle, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section, Stat, StatusBadge } from "@/components/app/page";
 import { MonthPicker } from "@/components/app/pickers";
@@ -10,8 +10,8 @@ import { ActionButton } from "@/components/app/form";
 import { Q } from "@/components/app/states";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
-import { currentYM, fmtDateTime, hm, hoursDec, monthName, num, shiftMonth, signedHm } from "@/lib/format";
-import { useI18n, type Key } from "@/lib/i18n";
+import { currentYM, hm, monthName, shiftMonth, signedHm } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { MonthTimeline, MonthTotals } from "@/components/app/month";
 
@@ -37,11 +37,11 @@ export default function MonthPage() {
       <Q q={q}>
         {(v) => (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rd-row">
               <Stat label={t("common.actual")} value={hm(v.totals.actualMinutes)} tone="primary" />
               <Stat label={t("common.target")} value={hm(v.totals.targetMinutes)} />
               <Stat label={t("times.delta")} value={signedHm(v.totals.deltaMinutes)} tone={v.totals.deltaMinutes >= 0 ? "success" : "warning"} />
-              <Stat label={t("month.violations")} value={v.totals.violations} tone={v.totals.violations ? "danger" : "default"} />
+              <Stat label={t("month.violations")} value={v.totals.violations} tone={v.totals.violations ? "warning" : "default"} />
             </div>
             <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
               <DayRows days={v.days} />
@@ -49,9 +49,9 @@ export default function MonthPage() {
                 <Section title={t("common.status")} actions={<StatusBadge status={v.closing.status} />}>
                   <MonthTimeline closing={v.closing} />
                   {v.blockers.length > 0 && (
-                    <div className="mt-5 rounded-xl bg-warning-soft p-3">
-                      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-warning">
-                        <AlertTriangle className="size-3.5" aria-hidden /> {t("month.blockers")}
+                    <div className="mt-5 rounded-lg bg-background p-3">
+                      <p className="mb-1.5 flex items-center gap-1.5 text-sm font-bold">
+                        <i className="size-2.5 rounded-full bg-lamp" aria-hidden /> {t("month.blockers")}
                       </p>
                       <ul className="list-disc space-y-1 pl-5 text-xs">
                         {(v.blockers as string[]).map((b, i) => (

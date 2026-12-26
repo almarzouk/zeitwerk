@@ -55,7 +55,7 @@ export default function UsersPage() {
                     <span className="min-w-0">
                       <span className="block font-medium">
                         {r.displayName}
-                        {r.isDemo && <span className="ml-2 rounded bg-amber/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-warning">Demo</span>}
+                        {r.isDemo && <span className="ml-2 rounded-md bg-accent px-1.5 py-0.5 text-xs font-semibold">Demo</span>}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">{r.email}</span>
                     </span>
@@ -137,7 +137,7 @@ export default function UsersPage() {
                 <Copy />
               </Button>
             </div>
-            <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
+            <p className="flex items-start gap-2 rounded-lg bg-accent p-3 text-sm font-medium">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("term.keyOnce")}
             </p>
             <DialogFooter>

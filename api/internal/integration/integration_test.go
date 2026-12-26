@@ -610,3 +610,158 @@ func TestPlatformDemoIsReadOnly(t *testing.T) {
 		t.Fatalf("platform demo write: %d %s", status, body)
 	}
 }
+
+func TestWeekAndDailyReportsFollowScope(t *testing.T) {
+	type person struct {
+		EmployeeID uuid.UUID `json:"employeeId"`
+		TeamName   string    `json:"teamName"`
+		Blocks     []struct {
+			Kind     string    `json:"kind"`
+			StartsAt time.Time `json:"startsAt"`
+			EndsAt   time.Time `json:"endsAt"`
+
+			BreakMinutes int `json:"breakMinutes"`
+		} `json:"blocks"`
+		TotalMinutes int `json:"totalMinutes"`
+		Rests        []struct {
+			Minutes int  `json:"minutes"`
+			Short   bool `json:"short"`
+		} `json:"rests"`
+	}
+	type week struct {
+		From, To       string
+		MinRestMinutes int
+		People         []person
+	}
+	load := func(c *client, path string) week {
+		var w week
+		if err := json.Unmarshal(c.expect("GET", path, nil, 200), &w); err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	hrc := login(t, liveSrv, hr)
+	past := time.Now().AddDate(0, 0, -21).Format(time.DateOnly)
+	all := load(hrc, "/reports/week?from="+past)
+	from, err := time.Parse(time.DateOnly, all.From)
+	if err != nil || from.Weekday() != time.Monday || all.MinRestMinutes != 660 {
+		t.Fatalf("week must start on Monday with an 11 h rule: %+v %v", all.From, all.MinRestMinutes)
+	}
+	var blocks int
+	for _, p := range all.People {
+		blocks += len(p.Blocks)
+		for i, b := range p.Blocks {
+			if b.Kind != "worked" || !b.EndsAt.After(b.StartsAt) || (i > 0 && b.StartsAt.Before(p.Blocks[i-1].StartsAt)) {
+				t.Fatalf("%s: unexpected block %+v", p.EmployeeID, b)
+			}
+		}
+		for _, r := range p.Rests {
+			if r.Short != (r.Minutes < all.MinRestMinutes) {
+				t.Fatalf("rest flag does not match: %+v", r)
+			}
+		}
+	}
+	if len(all.People) < 40 || blocks < 100 {
+		t.Fatalf("company week looks empty: %d people, %d blocks", len(all.People), blocks)
+	}
+
+	// Next week is planned. The total counts the shifts without their breaks.
+	var planned, pause int
+	for _, p := range load(hrc, "/reports/week?from="+time.Now().AddDate(0, 0, 7).Format(time.DateOnly)).People {
+		sum := 0
+		for _, b := range p.Blocks {
+			if b.Kind != "planned" {
+				t.Fatalf("%s: recorded work in the future: %+v", p.EmployeeID, b)
+			}
+			planned, pause = planned+1, pause+b.BreakMinutes
+			sum += int(b.EndsAt.Sub(b.StartsAt)/time.Minute) - b.BreakMinutes
+		}
+		if sum != p.TotalMinutes {
+			t.Fatalf("%s: total %d, blocks add up to %d", p.EmployeeID, p.TotalMinutes, sum)
+		}
+	}
+	if planned < 50 || pause == 0 {
+		t.Fatalf("planned week looks empty: %d shifts, %d minutes of breaks", planned, pause)
+	}
+
+	// The team filter narrows the list; a lead sees the own team only, whatever is asked for.
+	var teams []struct {
+		ID   uuid.UUID `json:"id"`
+		Name string    `json:"name"`
+	}
+	if err := json.Unmarshal(hrc.expect("GET", "/teams", nil, 200), &teams); err != nil {
+		t.Fatal(err)
+	}
+	leadc := login(t, liveSrv, lead)
+	own := load(leadc, "/reports/week?from="+past)
+	if len(own.People) == 0 || len(own.People) >= len(all.People) {
+		t.Fatalf("lead sees %d of %d people", len(own.People), len(all.People))
+	}
+	for _, tm := range teams {
+		w := load(hrc, "/reports/week?from="+past+"&teamId="+tm.ID.String())
+		for _, p := range w.People {
+			if p.TeamName != tm.Name {
+				t.Fatalf("filter %s returned %s", tm.Name, p.TeamName)
+			}
+		}
+		if tm.Name != own.People[0].TeamName {
+			if other := load(leadc, "/reports/week?from="+past+"&teamId="+tm.ID.String()); len(other.People) != 0 {
+				t.Fatalf("lead can read team %s", tm.Name)
+			}
+		}
+	}
+
+	// The daily series adds up to the attendance report.
+	span := "?from=" + past + "&to=" + time.Now().AddDate(0, 0, -8).Format(time.DateOnly)
+	var days []struct {
+		TargetMinutes, ActualMinutes, Heads int
+		SickDays                            float64
+	}
+	var people []struct {
+		TargetMinutes, ActualMinutes, PresenceDays int
+		SickDays                                   float64
+	}
+	if err := json.Unmarshal(hrc.expect("GET", "/reports/daily"+span, nil, 200), &days); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(hrc.expect("GET", "/reports/attendance"+span, nil, 200), &people); err != nil {
+		t.Fatal(err)
+	}
+	var target, actual, heads int
+	var sick float64
+	for _, d := range days {
+		target, actual, heads, sick = target+d.TargetMinutes, actual+d.ActualMinutes, heads+d.Heads, sick+d.SickDays
+	}
+	for _, p := range people {
+		target, actual, heads, sick = target-p.TargetMinutes, actual-p.ActualMinutes, heads-p.PresenceDays, sick-p.SickDays
+	}
+	if len(days) != 14 || target != 0 || actual != 0 || heads != 0 || sick != 0 {
+		t.Fatalf("daily (%d days) and attendance differ: %d %d %d %v", len(days), target, actual, heads, sick)
+	}
+
+	// Employees and other roles have no access.
+	for _, mail := range []string{employee, seed.PlatformEmail} {
+		c := login(t, liveSrv, mail)
+		c.expect("GET", "/reports/week", nil, 403)
+		c.expect("GET", "/reports/daily", nil, 403)
+	}
+}
+
+func TestPlatformStatsRange(t *testing.T) {
+	c := login(t, liveSrv, seed.PlatformEmail)
+	count := func(path string) int {
+		var st struct {
+			PerDay []struct {
+				Day string `json:"day"`
+			} `json:"perDay"`
+		}
+		if err := json.Unmarshal(c.expect("GET", path, nil, 200), &st); err != nil {
+			t.Fatal(err)
+		}
+		return len(st.PerDay)
+	}
+	if short, long := count("/platform/stats"), count("/platform/stats?days=60"); short > 15 || long <= short {
+		t.Fatalf("days: %d by default, %d for 60", short, long)
+	}
+	c.expect("GET", "/platform/stats?days=400", nil, 422)
+}

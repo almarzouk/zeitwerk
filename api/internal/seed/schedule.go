@@ -170,8 +170,28 @@ func (p *planner) plan(e *emp, d types.Date, holiday bool) (shift, bool) {
 			return shift{}, false
 		}
 	}
+	s = p.standIn(e, d, s)
 	p.lastEnd[e.ID] = s.End
 	return s, true
+}
+
+// standIn puts a few people on an early shift right after a late one, the way it
+// happens when a colleague calls in sick. The rest is then shorter than eleven
+// hours, so the check for § 5 ArbZG has something to find. Never below nine hours.
+func (p *planner) standIn(e *emp, d types.Date, s shift) shift {
+	early, late := map[string]string{"S": "F", "RS": "RF", "KS": "KF", "SV": "SF"}[s.Code]
+	last, had := p.lastEnd[e.ID]
+	if !late || !had || e.Kind != kFull || rngFor(e, d, "stand-in").IntN(100) >= 14 {
+		return s
+	}
+	if rest := s.Start.Sub(last); rest < minRest*time.Minute || rest > 20*time.Hour {
+		return s // no shift the evening before
+	}
+	if t := tmplShift(d, p.tmpl[early]); t.Start.Sub(last) >= 9*time.Hour {
+		return t
+	}
+	begin := last.Add(9*time.Hour + 30*time.Minute)
+	return shift{Start: begin, End: begin.Add(8*time.Hour + 30*time.Minute), Break: 30}
 }
 
 func (p *planner) lateAlternative(code string) (templateSpec, bool) {

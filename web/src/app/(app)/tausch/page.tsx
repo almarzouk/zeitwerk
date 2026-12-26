@@ -26,7 +26,7 @@ export default function SwapsPage() {
               const incoming = s.toEmployeeId === employeeId && s.status === "pending_colleague";
               const decide = lead && s.status === "pending_lead" && s.fromEmployeeId !== employeeId && s.toEmployeeId !== employeeId;
               return (
-                <li key={s.id} className="rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)] sm:flex sm:items-center sm:gap-4">
+                <li key={s.id} className="rounded-xl bg-card p-4 sm:flex sm:items-center sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{s.fromName}</span>

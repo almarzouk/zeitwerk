@@ -949,6 +949,54 @@
         ],
         "type": "object"
       },
+      "DailyRow": {
+        "properties": {
+          "actualMinutes": {
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "heads": {
+            "type": "integer"
+          },
+          "holiday": {
+            "type": "string"
+          },
+          "otherDays": {
+            "type": "number"
+          },
+          "sickDays": {
+            "type": "number"
+          },
+          "targetMinutes": {
+            "type": "integer"
+          },
+          "vacationDays": {
+            "type": "number"
+          },
+          "violations": {
+            "type": "integer"
+          },
+          "workedMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actualMinutes",
+          "day",
+          "heads",
+          "holiday",
+          "otherDays",
+          "sickDays",
+          "targetMinutes",
+          "vacationDays",
+          "violations",
+          "workedMinutes"
+        ],
+        "type": "object"
+      },
       "Dashboard": {
         "properties": {
           "counts": {
@@ -7468,6 +7516,213 @@
           "code",
           "kind",
           "name"
+        ],
+        "type": "object"
+      },
+      "WeekAbsence": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "typeCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "typeCode"
+        ],
+        "type": "object"
+      },
+      "WeekBlock": {
+        "properties": {
+          "breakMinutes": {
+            "type": "integer"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekSpan"
+            },
+            "type": "array"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "planId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "breakMinutes",
+          "breaks",
+          "draft",
+          "endsAt",
+          "kind",
+          "label",
+          "open",
+          "planId",
+          "startsAt"
+        ],
+        "type": "object"
+      },
+      "WeekPerson": {
+        "properties": {
+          "absences": {
+            "items": {
+              "$ref": "#/components/schemas/WeekAbsence"
+            },
+            "type": "array"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/WeekBlock"
+            },
+            "type": "array"
+          },
+          "employeeId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "jobTitle": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rests": {
+            "items": {
+              "$ref": "#/components/schemas/WeekRest"
+            },
+            "type": "array"
+          },
+          "teamId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teamName": {
+            "type": "string"
+          },
+          "totalMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "absences",
+          "blocks",
+          "employeeId",
+          "jobTitle",
+          "name",
+          "rests",
+          "teamId",
+          "teamName",
+          "totalMinutes"
+        ],
+        "type": "object"
+      },
+      "WeekReport": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "holidays": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "minRestMinutes": {
+            "type": "integer"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/WeekPerson"
+            },
+            "type": "array"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "holidays",
+          "minRestMinutes",
+          "people",
+          "to"
+        ],
+        "type": "object"
+      },
+      "WeekRest": {
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endsAt",
+          "minutes",
+          "short",
+          "startsAt"
+        ],
+        "type": "object"
+      },
+      "WeekSpan": {
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endsAt",
+          "startsAt"
         ],
         "type": "object"
       },
@@ -15128,6 +15383,15 @@
       "get": {
         "description": "Rollen: platform",
         "operationId": "getPlatformStats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -16525,6 +16789,99 @@
         ]
       }
     },
+    "/api/v1/reports/daily": {
+      "get": {
+        "description": "Rollen: team_lead, hr",
+        "operationId": "getReportsDaily",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teamId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locationId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DailyRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nicht angemeldet"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Keine Berechtigung oder Demo schreibgeschützt"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Fehler (RFC 9457)"
+          }
+        },
+        "summary": "Soll, Ist und Abwesenheit je Tag",
+        "tags": [
+          "Auswertungen"
+        ],
+        "x-roles": [
+          "team_lead",
+          "hr"
+        ]
+      }
+    },
     "/api/v1/reports/minimum-wage": {
       "get": {
         "description": "Rollen: hr",
@@ -16741,6 +17098,88 @@
           }
         },
         "summary": "ArbZG-Auswertung",
+        "tags": [
+          "Auswertungen"
+        ],
+        "x-roles": [
+          "team_lead",
+          "hr"
+        ]
+      }
+    },
+    "/api/v1/reports/week": {
+      "get": {
+        "description": "Rollen: team_lead, hr",
+        "operationId": "getReportsWeek",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "teamId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locationId",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Nicht angemeldet"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Keine Berechtigung oder Demo schreibgeschützt"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Fehler (RFC 9457)"
+          }
+        },
+        "summary": "Arbeit und Ruhezeiten einer Woche je Mitarbeiter",
         "tags": [
           "Auswertungen"
         ],

@@ -22,6 +22,11 @@ WHERE v.work_date BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day)
   AND (sqlc.narg(team_ids)::uuid[] IS NULL OR e.team_id = ANY(sqlc.narg(team_ids)::uuid[]))
 GROUP BY rule, severity ORDER BY count DESC;
 
+-- name: CountViolationsPerDay :many
+SELECT work_date AS day, count(*)::int AS count FROM rule_violations
+WHERE employee_id = ANY(sqlc.arg(ids)::uuid[]) AND work_date BETWEEN sqlc.arg(from_day) AND sqlc.arg(to_day)
+GROUP BY work_date ORDER BY work_date;
+
 -- name: DashboardCounts :one
 SELECT
   (SELECT count(*) FROM employees e WHERE (e.exit_date IS NULL OR e.exit_date >= current_date)

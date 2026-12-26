@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/app/page";
 import { WeekPicker } from "@/components/app/pickers";
 import { FormDialog } from "@/components/app/form";
 import { EmptyState, Q } from "@/components/app/states";
+import { ShiftLine } from "@/components/instrument/gauge";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
 import { addDays, fmtLongDay, fmtTime, hm, todayISO, weekStart } from "@/lib/format";
@@ -82,15 +83,16 @@ export default function MyShiftsPage() {
                 const list = shifts.filter((s) => berlinDay(s.startsAt) === d);
                 if (!list.length) return null;
                 return (
-                  <li key={d} className={cn("rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)]", d === today && "ring-2 ring-primary/40")}>
-                    <p className={cn("mb-3 text-sm font-semibold", d === today && "text-primary")}>{fmtLongDay(d, locale)}</p>
+                  <li key={d} className={cn("rounded-xl bg-card p-4", d === today && "bg-accent")}>
+                    <p className={cn("mb-3 font-bold tracking-tight", d === today && "text-primary")}>{fmtLongDay(d, locale)}</p>
                     <ul className="space-y-2">
                       {list.map((s) => {
                         const mins = (new Date(s.endsAt).getTime() - new Date(s.startsAt).getTime()) / 60000 - s.breakMinutes;
                         return (
-                          <li key={s.assignmentId} className="flex items-center gap-3 rounded-xl border-l-4 bg-muted/40 p-3" style={{ borderLeftColor: s.color || "var(--primary)" }}>
+                          <li key={s.assignmentId} className="flex items-center gap-3">
                             <div className="min-w-0 flex-1">
-                              <p className="tabular text-base font-semibold">
+                              <ShiftLine from={s.startsAt} to={s.endsAt} color={s.color} />
+                              <p className="tabular mt-1.5 text-xl font-extrabold tracking-tight">
                                 {fmtTime(s.startsAt, locale)}–{fmtTime(s.endsAt, locale)}
                               </p>
                               <p className="truncate text-sm text-muted-foreground">
@@ -101,7 +103,7 @@ export default function MyShiftsPage() {
                               </p>
                             </div>
                             {s.startsAt > new Date().toISOString() && (
-                              <Button size="sm" variant="ghost" onClick={() => setSwap(s)}>
+                              <Button size="sm" variant="ghost" onClick={() => setSwap(s)} aria-label={t("shifts.swap")}>
                                 <Repeat2 /> <span className="hidden sm:inline">{t("shifts.swap")}</span>
                               </Button>
                             )}

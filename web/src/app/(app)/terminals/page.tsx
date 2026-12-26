@@ -32,7 +32,7 @@ function KeyDialog({ value, onClose }: { value: string; onClose: () => void }) {
             <Copy />
           </Button>
         </div>
-        <p className="flex items-start gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
+        <p className="flex items-start gap-2 rounded-lg bg-accent p-3 text-sm font-medium">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {t("term.keyOnce")}
         </p>
         <DialogFooter>
@@ -87,7 +87,7 @@ export default function TerminalsPage() {
                 align: "right",
                 cell: (r) => (
                   <div className="flex justify-end gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => rotate.mutate({ id: r.id })} disabled={rotate.isPending}>
+                    <Button size="sm" variant="ghost" onClick={() => rotate.mutate({ id: r.id })} disabled={rotate.isPending} aria-label={`${t("term.rotate")}: ${r.name}`}>
                       <KeyRound /> <span className="hidden lg:inline">{t("term.rotate")}</span>
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setEdit(r)} aria-label={`${t("common.edit")}: ${r.name}`}>

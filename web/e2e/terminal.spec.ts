@@ -19,6 +19,6 @@ test("Stempeln am Terminal mit Personalnummer und PIN", async ({ page }) => {
 test("falsche PIN wird abgelehnt", async ({ page }) => {
   await connectAndEnter(page, "B1015", "1111");
   await page.getByTestId("kiosk-stamp").click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator("#main").getByRole("alert")).toBeVisible();
   await expect(page.getByTestId("stamp-result")).toHaveCount(0);
 });

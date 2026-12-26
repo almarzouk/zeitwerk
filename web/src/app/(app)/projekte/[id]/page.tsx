@@ -8,6 +8,7 @@ import { FormDialog } from "@/components/app/form";
 import { ForbiddenState, Q } from "@/components/app/states";
 import { useSession } from "@/lib/session";
 import { projectFields, projectToForm, projectTransform } from "@/components/app/project-form";
+import { Gauge } from "@/components/instrument/gauge";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
 import { fmtDate, hm, money, monthName } from "@/lib/format";
@@ -53,16 +54,14 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
           const maxM = Math.max(1, ...months.map((m) => m.minutes));
           return (
             <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rd-row">
                 <Stat label={t("proj.used")} value={hm(booked)} tone="primary" />
                 <Stat label={t("proj.budget")} value={d.project.budgetMinutes ? hm(d.project.budgetMinutes) : "–"} hint={d.project.budgetMinutes ? `${Math.round(pct)} %` : undefined} tone={pct > 100 ? "danger" : pct > 85 ? "warning" : "default"} />
                 <Stat label={t("proj.rate")} value={d.project.billable ? money(d.project.hourlyRateCents, locale) : "–"} />
                 <Stat label={t("rep.amount")} value={d.project.billable ? money(Math.round((booked / 60) * d.project.hourlyRateCents), locale) : "–"} tone="success" />
               </div>
               {d.project.budgetMinutes > 0 && (
-                <div className="h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${Math.round(pct)} %`}>
-                  <div className={cn("h-full rounded-full", pct > 100 ? "bg-destructive" : pct > 85 ? "bg-warning" : "bg-primary")} style={{ width: `${Math.min(100, pct)}%` }} />
-                </div>
+                <Gauge className="ga-big" value={pct} max={100} label={`${Math.round(pct)} %`} />
               )}
               <div className="grid gap-5 lg:grid-cols-2">
                 <Section title={t("proj.byEmployee")}>
@@ -76,9 +75,7 @@ export default function ProjectPage({ params }: { params: Promise<{ id: string }
                             <span>{r.name}</span>
                             <span className="tabular font-medium">{hm(r.minutes)}</span>
                           </div>
-                          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary" style={{ width: `${(r.minutes / maxEmp) * 100}%` }} />
-                          </div>
+                          <Gauge className="mt-1" value={r.minutes} max={maxEmp} />
                         </li>
                       ))}
                     </ul>

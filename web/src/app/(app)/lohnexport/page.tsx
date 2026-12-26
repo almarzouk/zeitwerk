@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileSpreadsheet, Lock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader, Section } from "@/components/app/page";
 import { DataTable } from "@/components/app/data-table";
 import { FormDialog } from "@/components/app/form";
-import { EmptyState, Q } from "@/components/app/states";
+import { EmptyState, LoadingState, Q } from "@/components/app/states";
+import { PayrollYear } from "@/components/dashboard/payroll";
 import { useApi } from "@/lib/api/hooks";
 import type { Schemas } from "@/lib/api/client";
 import { fmtDateTime, monthName } from "@/lib/format";
@@ -35,7 +36,10 @@ export default function PayrollPage() {
           )
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_18rem]">
+      <Suspense fallback={<LoadingState rows={8} />}>
+        <PayrollYear />
+      </Suspense>
+      <div className="mt-7 grid gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <Q q={q} empty={<EmptyState title={t("pay.empty")} />}>
           {(rows) => (
             <DataTable

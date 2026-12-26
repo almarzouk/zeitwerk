@@ -32,13 +32,13 @@ export default function AuditPage() {
       <Q q={q} empty={<EmptyState title={t("state.empty")} />}>
         {(rows) => (
           <>
-            <ol className="relative space-y-0 overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-card)]">
+            <ol className="relative space-y-0 ">
               {rows.map((r) => (
-                <li key={r.id} className="grid gap-1 border-b px-4 py-3 last:border-0 md:grid-cols-[11rem_14rem_1fr] md:items-center md:gap-4">
+                <li key={r.id} className="grid gap-1 border-b px-2 py-3 last:border-0 md:grid-cols-[11rem_14rem_1fr] md:items-center md:gap-4">
                   <span className="tabular text-xs text-muted-foreground">{fmtDateTime(r.createdAt, locale)}</span>
                   <span className="text-sm font-medium">{r.actorName || t("audit.system")}</span>
                   <span className="min-w-0 text-sm">
-                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{r.action}</code>{" "}
+                    <code className="rounded bg-card px-1.5 py-0.5 text-[0.8125rem]">{r.action}</code>{" "}
                     <span className="text-muted-foreground">
                       {r.entity}
                       {r.entityId ? ` · ${r.entityId.slice(0, 8)}` : ""}
