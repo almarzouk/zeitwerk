@@ -1,6 +1,6 @@
 module github.com/almarzouk/zeitwerk/api
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/fergusstrange/embedded-postgres v1.34.0
